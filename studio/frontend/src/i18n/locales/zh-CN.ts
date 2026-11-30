@@ -2339,18 +2339,6 @@ export const zhCN = {
         deviceGpu: "GPU",
         deviceLocked: "由 {name} 设置。",
         deviceSaveError: "无法更改嵌入设备",
-        offlineDocs: {
-          folderLabel: "离线 Unsloth 文档",
-          folderDescription: "将完整的 Unsloth 文档保存到文件夹，无需联网也能使用。",
-          folderHint: "Unsloth 会将 unsloth.ai/docs/llms-full.txt 下载到此文件夹，命名为 \"Unsloth Docs LLMs Full Text [Documentation] (date).md\"，并替换之前的副本。将该文件夹关联到知识库，即可在离线时通过聊天搜索文档。更新后文件夹设置会保留。",
-          choose: "选择",
-          autoUpdateLabel: "每次发布时更新文档",
-          autoUpdateDescription: "新的 Unsloth 版本首次启动时下载最新副本。",
-          downloadNow: "立即下载",
-          downloading: "正在下载文档…",
-          notDownloaded: "尚未下载",
-          lastUpdated: "已于 {date} 为 {release} 更新",
-        },
       },
       storage: {
         sectionTitle: "存储",
@@ -5102,6 +5090,7 @@ export const zhCN = {
       modelNoteAllowed: "仅在你离开 Unsloth 时切换到此模型，完成后切回原来的模型。",
       modelEmpty: "在模型中心下载模型或添加连接，即可选择其他模型。",
       modelMissing: "{model}（不在此设备上）",
+      modelIncompatible: "{model}（不支持文本输出）",
       allowLoad: "离开时自动切换",
       allowLoadHint:
         "到了任务时间且你已 5 分钟未使用 Unsloth 时，它会直接加载此模型、运行任务，然后切换回你原来的模型。如果当时你正在使用 Unsloth 或正在训练，本次运行会被跳过，你的模型保持不变。关闭时，Unsloth 会在加载前询问。",

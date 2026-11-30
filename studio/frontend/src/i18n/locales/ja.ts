@@ -2349,18 +2349,6 @@ export const ja = {
         deviceGpu: "GPU",
         deviceLocked: "{name} で設定されています。",
         deviceSaveError: "埋め込みデバイスを変更できませんでした",
-        offlineDocs: {
-          folderLabel: "オフラインの Unsloth ドキュメント",
-          folderDescription: "Unsloth のドキュメント全体をフォルダーに保存し、インターネットなしでも使えるようにします。",
-          folderHint: "Unsloth は unsloth.ai/docs/llms-full.txt をこのフォルダーに \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" として保存し、以前のコピーを置き換えます。フォルダーをナレッジベースにリンクすると、オフラインでもチャットからドキュメントを検索できます。フォルダーはアップデート後も保持されます。",
-          choose: "選択",
-          autoUpdateLabel: "リリースごとにドキュメントを更新",
-          autoUpdateDescription: "新しい Unsloth バージョンの初回起動時に最新のコピーをダウンロードします。",
-          downloadNow: "今すぐダウンロード",
-          downloading: "ドキュメントをダウンロード中…",
-          notDownloaded: "まだダウンロードされていません",
-          lastUpdated: "{date} に {release} 用に更新",
-        },
       },
       storage: {
         sectionTitle: "ストレージ",
@@ -5151,6 +5139,7 @@ export const ja = {
       modelNoteAllowed: "Unsloth を使っていない間だけこのモデルに切り替え、終わったら元に戻します。",
       modelEmpty: "別のモデルを選ぶには、Model Hub でダウンロードするか接続を追加してください。",
       modelMissing: "{model}（このデバイスにありません）",
+      modelIncompatible: "{model}（テキスト出力に非対応）",
       allowLoad: "離席中は自動で切り替える",
       allowLoadHint:
         "このタスクの時刻になり、Unsloth を 5 分間使っていない場合は、確認せずにこのモデルを読み込んでタスクを実行し、その後元のモデルに戻します。その時点で Unsloth を使用中か学習中の場合、実行はスキップされ、モデルはそのままです。オフにすると、読み込む前に Unsloth が確認します。",

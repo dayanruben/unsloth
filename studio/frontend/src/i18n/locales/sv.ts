@@ -2509,18 +2509,6 @@ export const sv = {
         deviceGpu: "GPU",
         deviceLocked: "Anges av {name}.",
         deviceSaveError: "Det gick inte att ändra enheten för inbäddning",
-        offlineDocs: {
-          folderLabel: "Unsloth-dokumentation offline",
-          folderDescription: "Sparar hela Unsloth-dokumentationen i en mapp så att den fungerar utan internet.",
-          folderHint: "Unsloth laddar ner unsloth.ai/docs/llms-full.txt till den här mappen som \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" och ersätter den tidigare kopian. Länka mappen till en kunskapsbas för att söka i dokumentationen i chatten offline. Mappen behålls vid uppdateringar.",
-          choose: "Välj",
-          autoUpdateLabel: "Uppdatera dokumentationen vid varje version",
-          autoUpdateDescription: "Laddar ner en ny kopia första gången en ny Unsloth-version startar.",
-          downloadNow: "Ladda ner nu",
-          downloading: "Laddar ner dokumentationen…",
-          notDownloaded: "Inte nedladdad än",
-          lastUpdated: "Uppdaterad {date} för {release}",
-        },
       },
       storage: {
         sectionTitle: "Lagring",
@@ -5417,6 +5405,7 @@ export const sv = {
       modelNoteAllowed: "Byter till den här modellen bara när du inte använder Unsloth och sedan tillbaka.",
       modelEmpty: "Ladda ner en modell i Model Hub eller lägg till en anslutning för att välja en annan.",
       modelMissing: "{model} (finns inte på den här enheten)",
+      modelIncompatible: "{model} (stöder inte textutdata)",
       allowLoad: "Byt automatiskt när jag är borta",
       allowLoadHint:
         "När uppgiften ska köras och du inte har använt Unsloth på 5 minuter läser den in den här modellen utan att fråga, kör uppgiften och byter sedan tillbaka till modellen du hade. Om du använder Unsloth eller tränar just då hoppas körningen över och din modell lämnas orörd. Avstängt frågar Unsloth innan modellen läses in.",

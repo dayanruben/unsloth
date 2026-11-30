@@ -2574,18 +2574,6 @@ export const id = {
         deviceGpu: "GPU",
         deviceLocked: "Diatur oleh {name}.",
         deviceSaveError: "Tidak dapat mengubah perangkat embedding",
-        offlineDocs: {
-          folderLabel: "Dokumentasi Unsloth offline",
-          folderDescription: "Simpan dokumentasi Unsloth lengkap ke folder agar bisa dipakai tanpa internet.",
-          folderHint: "Unsloth mengunduh unsloth.ai/docs/llms-full.txt ke folder ini sebagai \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" dan mengganti salinan sebelumnya. Tautkan folder ke basis pengetahuan untuk mencari dokumentasi di chat saat offline. Folder tetap tersimpan saat pembaruan.",
-          choose: "Pilih",
-          autoUpdateLabel: "Perbarui dokumentasi setiap rilis",
-          autoUpdateDescription: "Unduh salinan baru saat versi Unsloth baru pertama kali dijalankan.",
-          downloadNow: "Unduh sekarang",
-          downloading: "Mengunduh dokumentasi…",
-          notDownloaded: "Belum diunduh",
-          lastUpdated: "Diperbarui {date} untuk {release}",
-        },
       },
       storage: {
         sectionTitle: "Penyimpanan",
@@ -5551,6 +5539,7 @@ export const id = {
       modelEmpty:
         "Unduh model di Hub model atau tambahkan koneksi untuk memilih model lain.",
       modelMissing: "{model} (tidak ada di perangkat ini)",
+      modelIncompatible: "{model} (tidak mendukung keluaran teks)",
       allowLoad: "Beralih otomatis saat saya tidak ada",
       allowLoadHint:
         "Saat tugas ini jatuh tempo dan Anda belum menggunakan Unsloth selama 5 menit, Unsloth memuat model ini tanpa bertanya, menjalankan tugas, lalu beralih kembali ke model yang sebelumnya Anda gunakan. Jika Anda sedang menggunakan Unsloth atau melatih model pada saat itu, proses dilewati dan model Anda tidak diubah. Jika nonaktif, Unsloth bertanya sebelum memuat.",

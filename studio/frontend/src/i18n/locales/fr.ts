@@ -2390,18 +2390,6 @@ export const fr = {
         deviceGpu: "GPU",
         deviceLocked: "Défini par {name}.",
         deviceSaveError: "Impossible de changer l'appareil d'embedding",
-        offlineDocs: {
-          folderLabel: "Documentation Unsloth hors ligne",
-          folderDescription: "Enregistre la documentation complète d’Unsloth dans un dossier pour l’utiliser sans internet.",
-          folderHint: "Unsloth télécharge unsloth.ai/docs/llms-full.txt dans ce dossier sous le nom \"Unsloth Docs LLMs Full Text [Documentation] (date).md\", en remplaçant la copie précédente. Liez le dossier à une base de connaissances pour chercher dans la documentation depuis le chat hors ligne. Le dossier est conservé lors des mises à jour.",
-          choose: "Choisir",
-          autoUpdateLabel: "Mettre à jour la documentation à chaque version",
-          autoUpdateDescription: "Télécharge une nouvelle copie au premier démarrage d’une nouvelle version d’Unsloth.",
-          downloadNow: "Télécharger maintenant",
-          downloading: "Téléchargement de la documentation…",
-          notDownloaded: "Pas encore téléchargée",
-          lastUpdated: "Mise à jour le {date} pour {release}",
-        },
       },
       storage: {
         sectionTitle: "Stockage",
@@ -5286,6 +5274,7 @@ export const fr = {
       modelNoteAllowed: "Passe à ce modèle uniquement quand vous n’utilisez pas Unsloth, puis revient au vôtre.",
       modelEmpty: "Téléchargez un modèle dans Model Hub ou ajoutez une connexion pour en choisir un autre.",
       modelMissing: "{model} (absent de cet appareil)",
+      modelIncompatible: "{model} (ne prend pas en charge la sortie texte)",
       allowLoad: "Changer automatiquement en mon absence",
       allowLoadHint:
         "Quand cette tâche arrive à échéance et que vous n'avez pas utilisé Unsloth depuis 5 minutes, elle charge ce modèle sans demander, exécute la tâche, puis revient au modèle que vous aviez. Si vous utilisez Unsloth ou qu'un entraînement est en cours, l'exécution est ignorée et votre modèle n'est pas touché. Désactivé, Unsloth demande avant de charger.",

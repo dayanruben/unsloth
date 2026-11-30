@@ -2579,18 +2579,6 @@ export const vi = {
         deviceGpu: "GPU",
         deviceLocked: "Được đặt bởi {name}.",
         deviceSaveError: "Không thể thay đổi thiết bị nhúng",
-        offlineDocs: {
-          folderLabel: "Tài liệu Unsloth ngoại tuyến",
-          folderDescription: "Lưu toàn bộ tài liệu Unsloth vào một thư mục để dùng khi không có internet.",
-          folderHint: "Unsloth tải unsloth.ai/docs/llms-full.txt vào thư mục này với tên \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" và thay thế bản trước. Liên kết thư mục với một cơ sở tri thức để tìm trong tài liệu khi trò chuyện ngoại tuyến. Thư mục được giữ lại qua các bản cập nhật.",
-          choose: "Chọn",
-          autoUpdateLabel: "Cập nhật tài liệu mỗi bản phát hành",
-          autoUpdateDescription: "Tải bản mới lần đầu một phiên bản Unsloth mới khởi động.",
-          downloadNow: "Tải ngay",
-          downloading: "Đang tải tài liệu…",
-          notDownloaded: "Chưa tải",
-          lastUpdated: "Đã cập nhật {date} cho {release}",
-        },
       },
       storage: {
         sectionTitle: "Lưu trữ",
@@ -5544,6 +5532,7 @@ export const vi = {
       modelEmpty:
         "Tải xuống một mô hình trong Trung tâm mô hình hoặc thêm kết nối để chọn mô hình khác.",
       modelMissing: "{model} (không có trên thiết bị này)",
+      modelIncompatible: "{model} (không hỗ trợ đầu ra văn bản)",
       allowLoad: "Tự động chuyển khi tôi không dùng",
       allowLoadHint:
         "Khi đến giờ chạy tác vụ và bạn đã không dùng Unsloth trong 5 phút, Unsloth sẽ nạp mô hình này mà không hỏi, chạy tác vụ, rồi chuyển lại mô hình bạn đang dùng. Nếu lúc đó bạn đang dùng Unsloth hoặc đang huấn luyện, lượt chạy sẽ bị bỏ qua và mô hình của bạn được giữ nguyên. Khi tắt, Unsloth sẽ hỏi trước khi nạp.",

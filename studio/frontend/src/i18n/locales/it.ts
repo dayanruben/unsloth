@@ -2282,18 +2282,6 @@ export const it = {
         deviceGpu: "GPU",
         deviceLocked: "Impostato da {name}.",
         deviceSaveError: "Impossibile cambiare il dispositivo di embedding",
-        offlineDocs: {
-          folderLabel: "Documentazione Unsloth offline",
-          folderDescription: "Salva la documentazione completa di Unsloth in una cartella per usarla senza internet.",
-          folderHint: "Unsloth scarica unsloth.ai/docs/llms-full.txt in questa cartella come \"Unsloth Docs LLMs Full Text [Documentation] (date).md\", sostituendo la copia precedente. Collega la cartella a una knowledge base per cercare nella documentazione dalla chat anche offline. La cartella viene mantenuta tra gli aggiornamenti.",
-          choose: "Scegli",
-          autoUpdateLabel: "Aggiorna la documentazione a ogni versione",
-          autoUpdateDescription: "Scarica una copia nuova al primo avvio di una nuova versione di Unsloth.",
-          downloadNow: "Scarica ora",
-          downloading: "Download della documentazione…",
-          notDownloaded: "Non ancora scaricata",
-          lastUpdated: "Aggiornata il {date} per {release}",
-        },
       },
       storage: {
         sectionTitle: "Archiviazione",
@@ -5271,6 +5259,7 @@ export const it = {
       modelNoteAllowed: "Passa a questo modello solo mentre non usi Unsloth, poi torna al tuo.",
       modelEmpty: "Scarica un modello da Model Hub o aggiungi una connessione per sceglierne un altro.",
       modelMissing: "{model} (non su questo dispositivo)",
+      modelIncompatible: "{model} (non supporta la produzione di testo)",
       allowLoad: "Cambia automaticamente quando non ci sono",
       allowLoadHint:
         "Quando questa attività è in scadenza e non usi Unsloth da 5 minuti, carica questo modello senza chiedere, esegue l'attività e poi torna al modello che avevi. Se in quel momento stai usando Unsloth o è in corso un addestramento, l'esecuzione viene saltata e il tuo modello resta com'è. Se è disattivato, Unsloth chiede prima di caricarlo.",

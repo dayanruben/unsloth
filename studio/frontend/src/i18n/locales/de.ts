@@ -2392,18 +2392,6 @@ export const de = {
         deviceGpu: "GPU",
         deviceLocked: "Festgelegt durch {name}.",
         deviceSaveError: "Das Embedding-Gerät konnte nicht geändert werden",
-        offlineDocs: {
-          folderLabel: "Unsloth-Dokumentation offline",
-          folderDescription: "Speichert die vollständige Unsloth-Dokumentation in einem Ordner, damit sie ohne Internet verfügbar ist.",
-          folderHint: "Unsloth lädt unsloth.ai/docs/llms-full.txt als \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" in diesen Ordner und ersetzt die vorherige Kopie. Verknüpfe den Ordner mit einer Wissensdatenbank, um die Dokumentation offline im Chat zu durchsuchen. Der Ordner bleibt bei Updates erhalten.",
-          choose: "Auswählen",
-          autoUpdateLabel: "Dokumentation bei jedem Release aktualisieren",
-          autoUpdateDescription: "Lädt eine neue Kopie, sobald eine neue Unsloth-Version zum ersten Mal startet.",
-          downloadNow: "Jetzt herunterladen",
-          downloading: "Dokumentation wird heruntergeladen…",
-          notDownloaded: "Noch nicht heruntergeladen",
-          lastUpdated: "Aktualisiert am {date} für {release}",
-        },
       },
       storage: {
         sectionTitle: "Speicher",
@@ -5276,6 +5264,7 @@ export const de = {
       modelNoteAllowed: "Wechselt nur zu diesem Modell, während Sie Unsloth nicht nutzen, und danach zurück.",
       modelEmpty: "Laden Sie ein Modell im Model Hub herunter oder fügen Sie eine Verbindung hinzu, um ein anderes zu wählen.",
       modelMissing: "{model} (nicht auf diesem Gerät)",
+      modelIncompatible: "{model} (unterstützt keine Textausgabe)",
       allowLoad: "Automatisch wechseln, wenn ich weg bin",
       allowLoadHint:
         "Wenn diese Aufgabe fällig ist und du Unsloth seit 5 Minuten nicht benutzt hast, lädt sie dieses Modell ohne Nachfrage, führt die Aufgabe aus und wechselt dann zurück zu deinem vorherigen Modell. Benutzt du Unsloth gerade oder läuft ein Training, wird der Lauf übersprungen und dein Modell bleibt unverändert. Ist die Option aus, fragt Unsloth vor dem Laden.",

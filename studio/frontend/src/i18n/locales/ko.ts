@@ -2356,18 +2356,6 @@ export const ko = {
         deviceGpu: "GPU",
         deviceLocked: "{name}(으)로 설정됨.",
         deviceSaveError: "임베딩 장치를 변경할 수 없습니다",
-        offlineDocs: {
-          folderLabel: "오프라인 Unsloth 문서",
-          folderDescription: "인터넷 없이도 사용할 수 있도록 Unsloth 전체 문서를 폴더에 저장합니다.",
-          folderHint: "Unsloth가 unsloth.ai/docs/llms-full.txt를 이 폴더에 \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" 이름으로 내려받고 이전 사본을 대체합니다. 폴더를 지식 베이스에 연결하면 오프라인에서도 채팅에서 문서를 검색할 수 있습니다. 폴더는 업데이트 후에도 유지됩니다.",
-          choose: "선택",
-          autoUpdateLabel: "릴리스마다 문서 업데이트",
-          autoUpdateDescription: "새 Unsloth 버전이 처음 시작될 때 새 사본을 내려받습니다.",
-          downloadNow: "지금 다운로드",
-          downloading: "문서를 다운로드하는 중…",
-          notDownloaded: "아직 다운로드하지 않음",
-          lastUpdated: "{date}에 {release}용으로 업데이트됨",
-        },
       },
       storage: {
         sectionTitle: "저장소",
@@ -5191,6 +5179,7 @@ export const ko = {
       modelNoteAllowed: "Unsloth를 사용하지 않는 동안에만 이 모델로 전환하고, 끝나면 원래 모델로 돌아갑니다.",
       modelEmpty: "다른 모델을 고르려면 Model Hub에서 모델을 다운로드하거나 연결을 추가하세요.",
       modelMissing: "{model} (이 기기에 없음)",
+      modelIncompatible: "{model} (텍스트 출력 미지원)",
       allowLoad: "자리를 비우면 자동으로 전환",
       allowLoadHint:
         "이 작업 시간이 되었고 5분 동안 Unsloth를 사용하지 않았다면, 묻지 않고 이 모델을 로드해 작업을 실행한 뒤 원래 모델로 되돌립니다. 그때 Unsloth를 사용 중이거나 학습 중이면 실행을 건너뛰고 모델은 그대로 둡니다. 끄면 로드하기 전에 Unsloth가 묻습니다.",

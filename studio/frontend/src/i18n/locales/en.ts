@@ -2404,18 +2404,6 @@ export const en = {
         deviceGpu: "GPU",
         deviceLocked: "Set by {name}.",
         deviceSaveError: "Couldn't change the embedding device",
-        offlineDocs: {
-          folderLabel: "Offline Unsloth docs",
-          folderDescription: "Save the full Unsloth docs to a folder so they work without internet.",
-          folderHint: "Unsloth downloads unsloth.ai/docs/llms-full.txt into this folder as \"Unsloth Docs LLMs Full Text [Documentation] (date).md\", replacing the previous copy. Link the folder to a knowledge base to search the docs in chat while offline. The folder is kept across updates.",
-          choose: "Choose",
-          autoUpdateLabel: "Update docs with each release",
-          autoUpdateDescription: "Download a fresh copy the first time a new Unsloth version starts.",
-          downloadNow: "Download now",
-          downloading: "Downloading the docs…",
-          notDownloaded: "Not downloaded yet",
-          lastUpdated: "Updated {date} for {release}",
-        },
       },
       storage: {
         sectionTitle: "Storage",
@@ -5239,6 +5227,7 @@ export const en = {
       modelNoteAllowed: "Loads this model only while you're away from Unsloth, then puts back what you had.",
       modelEmpty: "Download a model in Model hub or add a connection to choose another.",
       modelMissing: "{model} (not on this device)",
+      modelIncompatible: "{model} requires a text-capable replacement",
       allowLoad: "Switch automatically when I'm away",
       allowLoadHint:
         "When this task is due and you haven't used Unsloth for 5 minutes, it loads this model without asking, runs the task, then switches back to the model you had. If you're using Unsloth or training at that time, the run is skipped and your model is left alone. Off, Unsloth asks before loading.",

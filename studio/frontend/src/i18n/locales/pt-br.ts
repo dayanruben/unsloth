@@ -2379,18 +2379,6 @@ export const ptBR = {
         deviceGpu: "GPU",
         deviceLocked: "Definido por {name}.",
         deviceSaveError: "Não foi possível alterar o dispositivo de embeddings",
-        offlineDocs: {
-          folderLabel: "Documentação do Unsloth offline",
-          folderDescription: "Salva a documentação completa do Unsloth em uma pasta para usá-la sem internet.",
-          folderHint: "O Unsloth baixa unsloth.ai/docs/llms-full.txt nesta pasta como \"Unsloth Docs LLMs Full Text [Documentation] (date).md\", substituindo a cópia anterior. Vincule a pasta a uma base de conhecimento para pesquisar a documentação no chat offline. A pasta é mantida entre atualizações.",
-          choose: "Escolher",
-          autoUpdateLabel: "Atualizar a documentação a cada versão",
-          autoUpdateDescription: "Baixa uma cópia nova na primeira vez que uma nova versão do Unsloth inicia.",
-          downloadNow: "Baixar agora",
-          downloading: "Baixando a documentação…",
-          notDownloaded: "Ainda não baixada",
-          lastUpdated: "Atualizada em {date} para {release}",
-        },
       },
       storage: {
         sectionTitle: "Armazenamento",
@@ -5231,6 +5219,7 @@ export const ptBR = {
       modelNoteAllowed: "Muda para este modelo só enquanto você não usa o Unsloth e depois volta ao que você tinha.",
       modelEmpty: "Baixe um modelo no Model Hub ou adicione uma conexão para escolher outro.",
       modelMissing: "{model} (não está neste dispositivo)",
+      modelIncompatible: "{model} (não oferece suporte a saída de texto)",
       allowLoad: "Trocar automaticamente quando eu estiver fora",
       allowLoadHint:
         "Quando esta tarefa vence e você não usa o Unsloth há 5 minutos, ela carrega este modelo sem perguntar, executa a tarefa e depois volta para o modelo que você tinha. Se você estiver usando o Unsloth ou treinando nesse momento, a execução é pulada e seu modelo fica como está. Desativado, o Unsloth pergunta antes de carregar.",

@@ -2439,18 +2439,6 @@ export const he = {
         deviceGpu: "GPU",
         deviceLocked: "מוגדר על ידי {name}.",
         deviceSaveError: "לא ניתן היה לשנות את התקן ההטמעה",
-        offlineDocs: {
-          folderLabel: "תיעוד Unsloth במצב לא מקוון",
-          folderDescription: "שומר את התיעוד המלא של Unsloth בתיקייה כדי שיעבוד בלי אינטרנט.",
-          folderHint: "Unsloth מוריד את unsloth.ai/docs/llms-full.txt לתיקייה הזו בשם \"Unsloth Docs LLMs Full Text [Documentation] (date).md\" ומחליף את העותק הקודם. קשרו את התיקייה למאגר ידע כדי לחפש בתיעוד מהצ׳אט גם בלי חיבור. התיקייה נשמרת בין עדכונים.",
-          choose: "בחירה",
-          autoUpdateLabel: "עדכון התיעוד בכל גרסה",
-          autoUpdateDescription: "הורדת עותק חדש בהפעלה הראשונה של גרסת Unsloth חדשה.",
-          downloadNow: "הורדה עכשיו",
-          downloading: "מוריד את התיעוד…",
-          notDownloaded: "עדיין לא הורד",
-          lastUpdated: "עודכן ב-{date} עבור {release}",
-        },
       },
       storage: {
         sectionTitle: "אחסון",
@@ -5284,6 +5272,7 @@ export const he = {
       modelNoteAllowed: "עובר למודל הזה רק כשאינך משתמש ב-Unsloth, ואז חוזר למה שהיה.",
       modelEmpty: "הורד מודל ממרכז המודלים או הוסף חיבור כדי לבחור מודל אחר.",
       modelMissing: "{model} (לא במכשיר הזה)",
+      modelIncompatible: "{model} (לא תומך בפלט טקסט)",
       allowLoad: "להחליף אוטומטית כשאני לא כאן",
       allowLoadHint:
         "כשמגיע זמן המשימה ולא השתמשת ב-Unsloth במשך 5 דקות, היא טוענת את המודל הזה בלי לשאול, מריצה את המשימה ואז חוזרת למודל שהיה לך. אם באותו זמן אתה משתמש ב-Unsloth או שמתבצע אימון, ההרצה מדולגת והמודל שלך נשאר כמו שהוא. כשהאפשרות כבויה, Unsloth שואל לפני הטעינה.",
