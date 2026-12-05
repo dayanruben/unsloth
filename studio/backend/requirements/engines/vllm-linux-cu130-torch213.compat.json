@@ -1,5 +1,5 @@
 {
- "lock_sha256": "5a65c280fff1892a8ce70516c467b4e1bfff0c4ce4e113b145d7279023c56c77",
+ "lock_sha256": "24c4359bf2e767f0827c1debdcbcb106bfbb17f8838d89b7aef07122c40a6899",
  "requires": {
   "agent-detector": [
    ">=1.1.0"
@@ -392,7 +392,8 @@
   ],
   "pillow": [
    "!=8.3.*,>=5.3.0",
-   ">=10.3.0"
+   ">=10.3.0",
+   ">=13.0.0"
   ],
   "prometheus-client": [
    "<1.0.0,>=0.8.0",
@@ -763,7 +764,7 @@
   "outlines-core": 2341051,
   "packaging": 129956,
   "partial-json-parser": 10877,
-  "pillow": 6937129,
+  "pillow": 7142544,
   "prometheus-client": 64494,
   "prometheus-fastapi-instrumentator": 19649,
   "propcache": 234316,

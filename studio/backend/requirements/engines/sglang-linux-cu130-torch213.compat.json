@@ -1,5 +1,5 @@
 {
- "lock_sha256": "29e1bc3086f1087fad4b0d72144879f797800a640382fded7ff818cad26b5ae5",
+ "lock_sha256": "8cdb6dfdb4f907933b5e273a24f08437d30a944bb0fb4bd0cef2c943574ef72e",
  "requires": {
   "aiohappyeyeballs": [
    ">=2.5.0"
@@ -341,7 +341,8 @@
   ],
   "pillow": [
    "!=8.3.*,>=5.3.0",
-   ">=10.3.0"
+   ">=10.3.0",
+   ">=13.0.0"
   ],
   "prometheus-client": [
    ">=0.20.0"
@@ -686,7 +687,7 @@
   "parso": 107025,
   "partial-json-parser": 10877,
   "pexpect": 63772,
-  "pillow": 6937129,
+  "pillow": 7142544,
   "prometheus-client": 64494,
   "prompt-toolkit": 392288,
   "propcache": 234316,

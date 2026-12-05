@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026-present the Unsloth AI Inc. team. All rights reserved.
 
-"""Writes <lock>.compat.json after uv pip compile; shared engine skips a locked package when Studio
-already has a version all constraints accept, so its own graph decides, not the pin; TARGETS
-locks priced from index, requirements not read; .in pins excluded."""
+"""Write engine compatibility data and wheel sizes after uv pip compile.
+
+Shared engines reuse Studio packages when their versions meet all applicable
+constraints. Read the Pillow security floor from the profile input so shared
+engines install a patched version when Studio provides an older one.
+"""
 
 from __future__ import annotations
 
@@ -175,6 +178,10 @@ def build(stem: str) -> dict:
                 if new:
                     extras[target] |= new
                     changed = True
+    for line in lock.with_suffix(".in").read_text(encoding = "utf-8").splitlines():
+        if line.startswith("pillow>="):
+            floor = Requirement(line)
+            requires.setdefault(normalize(floor.name), set()).add(str(floor.specifier))
     return {
         "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
         "requires": {name: sorted(specs) for name, specs in sorted(requires.items())},

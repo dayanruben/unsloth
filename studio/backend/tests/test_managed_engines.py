@@ -350,6 +350,22 @@ def test_shared_engine_reuses_studio_versions_its_dependencies_accept(
 
 
 @pytest.mark.parametrize("engine", ["vllm", "sglang"])
+@pytest.mark.parametrize("version, reused", [("12.3.0", False), ("13.1.0", True)])
+def test_shared_engine_enforces_the_pillow_security_floor(
+    isolated, monkeypatch, tmp_path, engine, version, reused
+):
+    site = tmp_path / "studio-site"
+    fake_dist(site, "pillow", version)
+    studio_with_engine_torch(monkeypatch, engine, pillow = version)
+    monkeypatch.setattr(install, "_studio_site", lambda: [str(site)])
+
+    plan = install.install_plan(engine)
+    assert plan["shared"]
+    assert ("pillow" in plan["provided"]) == reused
+    assert any(line.startswith("pillow==") for line in plan["requirements"].splitlines()) != reused
+
+
+@pytest.mark.parametrize("engine", ["vllm", "sglang"])
 @pytest.mark.parametrize("torchao, reused", [("0.18.0", False), ("0.17.0", True)])
 def test_shared_engine_reuses_only_the_torchao_its_adapter_configs_use(
     isolated, monkeypatch, tmp_path, engine, torchao, reused
