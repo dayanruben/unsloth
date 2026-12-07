@@ -11089,15 +11089,13 @@ def _nvfp4_qat_linear_op():
     )
     from torchao.prototype.mx_formats.utils import hp_data_dims_to_swizzled_scale_dims_nvfp4
 
-    from ..kernels.nvfp4_fused_quant import to_nvfp4_fused
+    from ..kernels.nvfp4_fused_quant import nvfp4_amax, nvfp4_dequantize_fused, to_nvfp4_fused
 
     def quantize(t, per_tensor, swizzled):
         scale = None
         if per_tensor:
             from .qat_expert_stacks import nvfp4_nonzero_per_tensor_scale
-            scale = nvfp4_nonzero_per_tensor_scale(
-                per_tensor_amax_to_scale(torch.max(torch.abs(t)))
-            )
+            scale = nvfp4_nonzero_per_tensor_scale(per_tensor_amax_to_scale(nvfp4_amax(t)))
         fused = to_nvfp4_fused(t, scale, swizzled)
         if fused is not None:
             return fused
@@ -11125,6 +11123,11 @@ def _nvfp4_qat_linear_op():
     def per_tensor(t, like):
         scale = t.per_tensor_scale
         return like.new_ones((), dtype = torch.float32) if scale is None else scale.float()
+
+    def dequantize(qdata, scale, per_tensor_scale, has_per_tensor, swizzled, dtype):
+        return nvfp4_dequantize_fused(
+            qdata, scale, per_tensor_scale if has_per_tensor else None, dtype, swizzled
+        )
 
     @torch.library.custom_op(name, mutates_args = (), schema = forward_schema)
     def forward(x, weight, bias, act_per_tensor, w_per_tensor, w_swizzled, w_triton, mm_dtype):
@@ -11184,6 +11187,8 @@ def _nvfp4_qat_linear_op():
         # GEMM output or dense weight is live while the activation dequantizes (full fine-tuning peak).
         x_dq = w_dq = None
         if need_w:
+            x_dq = dequantize(x_qdata, x_scale, x_per_tensor_scale, act_per_tensor, False, x_dtype)
+        if need_w and x_dq is None:
             x_dq = NVFP4Tensor(
                 x_qdata,
                 x_scale,
@@ -11192,6 +11197,10 @@ def _nvfp4_qat_linear_op():
                 per_tensor_scale = x_per_tensor_scale if act_per_tensor else None,
             ).dequantize(x_dtype)
         if need_x:
+            w_dq = dequantize(
+                w_qdata, w_scale, w_per_tensor_scale, w_per_tensor, w_swizzled, w_dtype
+            )
+        if need_x and w_dq is None:
             # Positional: the swizzle flag is `_is_swizzled_scales` in torchao 0.15, `is_swizzled_scales` later.
             w_dq = NVFP4Tensor(
                 w_qdata,
@@ -13730,8 +13739,19 @@ def _layer_devices(layers):
     devices = set()
     for layer in layers:
         p = next(layer.parameters(), None)
-        if p is not None and p.device.type == "cuda":
-            devices.add(p.device)
+        device = None if p is None else p.device
+        if device is not None and device.type != "cuda":
+            # GGUF blocks held in host RAM next to their int8 codes: the layer still lives on their GPU.
+            device = next(
+                (
+                    m.__dict__["_unsloth_gguf_packed_home"]
+                    for m in layer.modules()
+                    if "_unsloth_gguf_packed_home" in m.__dict__
+                ),
+                device,
+            )
+        if device is not None and device.type == "cuda":
+            devices.add(device)
     return devices
 
 
@@ -13762,7 +13782,14 @@ def _attach_block_swap(model, offload_layers, prefetch_depth):
     except ImportError:
         pass
     # Spaced evenly, each copy hides behind several layers of compute instead of one.
-    swapper = _new_block_swap(layers, offload_layers, prefetch_depth, placement = "spread")
+    try:
+        swapper = _new_block_swap(layers, offload_layers, prefetch_depth, placement = "spread")
+    except BaseException:
+        if restored:
+            # No swap after all (host RAM, a bad index): the restored blocks go back to host RAM.
+            from .gguf_packed import offload_prepared_gguf_packed
+            offload_prepared_gguf_packed(restored)
+        raise
     if swapper is not None:
         from ._qat_lora_merged_experts import place_masters_for_offload
         try:

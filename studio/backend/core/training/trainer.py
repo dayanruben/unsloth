@@ -59,6 +59,7 @@ from core.training.eval_dataset import STREAMING_EVAL_MAX_SAMPLES, evaluation_en
 from core.training import parallel_launch as _parallel_launch
 from core.training.resume import checked_resume_checkpoint
 from core.training.low_precision import (
+    full_finetuning_precision_load_kwargs,
     LORA_BASE_PRECISION_LOAD_KWARGS as _LORA_BASE_PRECISION_LOAD_KWARGS,
     low_precision_module_counts,
 )
@@ -670,6 +671,7 @@ class UnslothTrainer:
         self.gguf_lora_outtype = None
         self.lora_base_precision = "default"
         self.qat_scheme = None
+        self.full_finetuning_precision = "default"
         self._use_gradient_checkpointing = "unsloth"
         self._offload_layers = 0
         self._prefetch_depth = 2
@@ -1067,6 +1069,9 @@ class UnslothTrainer:
             return f"lora_base_precision '{precision}'"
         if self.qat_scheme:
             return f"qat_scheme '{self.qat_scheme}'"
+        full_precision = getattr(self, "full_finetuning_precision", "default") or "default"
+        if full_precision != "default":
+            return f"full_finetuning_precision '{full_precision}'"
         return None
 
     def _refuse_low_precision(self, path: str) -> None:
@@ -1086,6 +1091,13 @@ class UnslothTrainer:
             kwargs = dict(_LORA_BASE_PRECISION_LOAD_KWARGS[precision])
         if self.qat_scheme and full_finetuning:
             kwargs["qat_scheme"] = self.qat_scheme
+        full_precision = getattr(self, "full_finetuning_precision", "default") or "default"
+        if full_precision != "default":
+            if not full_finetuning:
+                raise ValueError(
+                    f"full_finetuning_precision '{full_precision}' is for Full Finetuning only, not LoRA."
+                )
+            kwargs.update(full_finetuning_precision_load_kwargs(full_precision))
         return kwargs
 
     def _qat_peft_kwargs(self) -> dict:
@@ -1178,10 +1190,11 @@ class UnslothTrainer:
     def _create_progress_callback(self):
         """Create a TrainerCallback for progress tracking. Reused by all training branches."""
         from transformers import TrainerCallback
-        from core.training.startup_progress import TrainingStartupProgress
+        from core.training.startup_progress import CheckpointKeepStatus, TrainingStartupProgress
 
         trainer_ref = self
         startup = TrainingStartupProgress()
+        keep = CheckpointKeepStatus()
 
         class _ProgressCallback(TrainerCallback):
             # Throttled republish: without HF's tqdm bar a long eval looks stalled after the last step log.
@@ -1211,7 +1224,7 @@ class UnslothTrainer:
                 cls._eval_last_report = 0.0
                 # An empty status is ignored downstream, so the UI would stay on "Evaluating...".
                 if had_status and not trainer_ref.should_stop:
-                    trainer_ref._update_progress(status_message = "Training in progress...")
+                    trainer_ref._update_progress(status_message = keep.status())
 
             def on_prediction_step(
                 self,
@@ -1298,7 +1311,16 @@ class UnslothTrainer:
                     eval_loss = logs.get("eval_loss", None),
                     is_run_summary = is_run_summary,
                     offload = trainer_ref._offload_snapshot(),
-                    status_message = "" if trainer_ref.should_stop else startup.log(logs) or "",
+                    status_message = (
+                        ""
+                        if trainer_ref.should_stop
+                        else keep.update(
+                            startup.log(logs),
+                            kwargs.get("model") or trainer_ref.model,
+                            startup.loss_reported,
+                        )
+                        or ""
+                    ),
                 )
 
             def on_epoch_end(self, args, state, control, **kwargs):

@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026-present the Unsloth AI Inc. team.
-"""One-pass Triton NVFP4 quantizer, bit-identical to torchao's eager `nvfp4_quantize` on CUDA (same float32 op order)."""
 
 import os
 from contextlib import nullcontext as _nullcontext
@@ -13,6 +12,8 @@ __all__ = [
     "nvfp4_fused_quant_enabled",
     "nvfp4_quantize_fused",
     "to_nvfp4_fused",
+    "nvfp4_dequantize_fused",
+    "nvfp4_amax",
 ]
 
 NVFP4_FUSED_QUANT_ENV = "UNSLOTH_NVFP4_FUSED_QUANT"
@@ -51,7 +52,8 @@ if triton is not None:
         sign = (v.to(tl.int32, bitcast = True) >> 28) & 8
         return mag | sign
 
-    @triton.jit
+    # Runtime counts: specializing them on 1 or 16-divisibility only adds compiled variants.
+    @triton.jit(do_not_specialize = ["n_groups", "groups_per_scale"])
     def _kernel(
         x_ptr,
         q_ptr,
@@ -60,8 +62,8 @@ if triton is not None:
         n_groups,
         groups_per_scale,
         inv_e2m1_max,
-        HAS_PTS: tl.constexpr,
-        BLOCK_G: tl.constexpr,
+        HAS_PTS: tl.constexpr,  # a per-tensor scale is applied on top of the block scales
+        BLOCK_G: tl.constexpr,  # 16-value groups per program
     ):
         pid = tl.program_id(0)
         g = pid.to(tl.int64) * BLOCK_G + tl.arange(0, BLOCK_G).to(tl.int64)
@@ -95,6 +97,48 @@ if triton is not None:
         code = tl.where(nan, 127, code)
         tl.store(s_ptr + g, code.to(tl.uint8), mask = gmask)
 
+    @triton.jit
+    def _e2m1_value(c):
+        m = c & 7
+        bits = tl.where(
+            m >= 2, (((m >> 1) + 126) << 23) | ((m & 1) << 22), tl.where(m == 1, 126 << 23, 0)
+        )
+        return (bits | ((c & 8) << 28)).to(tl.float32, bitcast = True)
+
+    @triton.jit(do_not_specialize = ["n_groups"])
+    def _dequant_kernel(
+        q_ptr,
+        s_ptr,
+        pts_ptr,
+        out_ptr,
+        n_groups,
+        HAS_PTS: tl.constexpr,  # a per-tensor scale is applied on top of the block scales
+        BLOCK_G: tl.constexpr,  # 16-value groups per program
+    ):
+        # Match torchao's float32 op order: value * (per_tensor * E4M3 scale), then one round-to-even cast.
+        pid = tl.program_id(0)
+        g = pid.to(tl.int64) * BLOCK_G + tl.arange(0, BLOCK_G).to(tl.int64)
+        gmask = g < n_groups
+        j = tl.arange(0, 8).to(tl.int64)
+        mask = gmask[:, None]
+        packed = tl.load(q_ptr + g[:, None] * 8 + j[None, :], mask = mask, other = 0).to(tl.int32)
+        b = tl.load(s_ptr + g, mask = gmask, other = 0).to(tl.int32)
+        exp = (b >> 3) & 15
+        man = b & 7
+        normal = (((exp + 120) << 23) | (man << 20)).to(tl.float32, bitcast = True)
+        scale = tl.where(exp == 0, man.to(tl.float32) * 0.001953125, normal)
+        scale = tl.where((b & 127) == 127, float("nan"), scale)
+        # Sign as a bit, not a negation: Triton before 3.8 lowers -x to 0 - x, turning code 0x80 (-0.0) into +0.0.
+        scale = (scale.to(tl.int32, bitcast = True) | ((b & 128) << 24)).to(tl.float32, bitcast = True)
+        if HAS_PTS:
+            scale = tl.load(pts_ptr) * scale
+        v0 = _e2m1_value(packed & 15)
+        v1 = _e2m1_value(packed >> 4)
+        out_ty = out_ptr.dtype.element_ty
+        base = g[:, None] * 16 + 2 * j[None, :]
+        tl.store(out_ptr + base, (v0 * scale[:, None]).to(out_ty), mask = mask)
+        tl.store(out_ptr + base + 1, (v1 * scale[:, None]).to(out_ty), mask = mask)
+
 
 def _build_kernel():
     if triton is None:
@@ -111,11 +155,33 @@ def nvfp4_fused_quant_enabled() -> bool:
     )
 
 
+def _declined(*tensors) -> bool:
+    """Fake, traced, mode-dispatched, forward-AD or functorch calls: no real pointer; tracers record empty outputs."""
+    tensors = tuple(t for t in tensors if isinstance(t, torch.Tensor))
+    try:
+        from .nvfp4 import _raw_launch_declined
+    except ImportError:  # loaded on its own (the interpreter test): the tensor and mode checks only
+        stack = getattr(torch._C, "_len_torch_dispatch_stack", None)
+        return (
+            (stack is not None and stack() != 0)
+            or torch.jit.is_tracing()
+            or any(type(t) not in (torch.Tensor, torch.nn.Parameter) for t in tensors)
+        )
+    return _raw_launch_declined(*tensors)
+
+
 def _usable(data_hp, per_tensor_scale) -> bool:
     # Dynamo cannot trace the Triton launch: under torch.compile, use torchao's path.
     if not nvfp4_fused_quant_enabled() or not data_hp.is_cuda or torch.compiler.is_compiling():
         return False
-    if data_hp.dtype not in (torch.bfloat16, torch.float32) or not data_hp.is_contiguous():
+    if _declined(data_hp, per_tensor_scale):
+        return False
+    # The kernel reads storage: a negative view (contiguous, sign in a bit) would quantize +x.
+    if (
+        data_hp.dtype not in (torch.bfloat16, torch.float32)
+        or not data_hp.is_contiguous()
+        or data_hp.is_neg()
+    ):
         return False
     if data_hp.dim() < 2 or data_hp.shape[-1] % 16 or data_hp.numel() == 0:
         return False
@@ -129,6 +195,23 @@ def _usable(data_hp, per_tensor_scale) -> bool:
 
 
 def nvfp4_quantize_fused(data_hp, per_tensor_scale = None):
+    """(E4M3 block scales, packed E2M1) of a bf16 / fp32 tensor whose last dim is a multiple of 16."""
+    if data_hp.dtype not in (torch.bfloat16, torch.float32):
+        raise ValueError(f"Unsloth: NVFP4 quantize takes bfloat16 or float32, got {data_hp.dtype}")
+    if data_hp.dim() < 2 or data_hp.shape[-1] % 16:
+        raise ValueError(
+            f"Unsloth: NVFP4 quantize needs 2+ dims and a last dim divisible by 16, got {tuple(data_hp.shape)}"
+        )
+    if (
+        data_hp.is_cuda
+        and not torch.compiler.is_compiling()
+        and _declined(data_hp, per_tensor_scale)
+    ):
+        from torchao.prototype.mx_formats.nvfp4_tensor import nvfp4_quantize
+        scales, qdata = nvfp4_quantize(data_hp.resolve_neg().contiguous(), 16, per_tensor_scale)
+        return scales.reshape(data_hp.shape[0], -1), qdata
+    # The kernel indexes flat row-major storage and cannot see a negative bit.
+    data_hp = data_hp.resolve_neg().contiguous()
     shape = data_hp.shape
     K = shape[-1]
     n_groups = data_hp.numel() // 16
@@ -161,6 +244,7 @@ def nvfp4_quantize_fused(data_hp, per_tensor_scale = None):
             _INV_E2M1_MAX,
             HAS_PTS = pts is not None,
             BLOCK_G = _BLOCK_GROUPS,
+            enable_fp_fusion = True,
         )
     return s.view(torch.float8_e4m3fn), q
 
@@ -197,3 +281,72 @@ def to_nvfp4_fused(
     return NVFP4Tensor(
         qdata, scales, 16, data_hp.dtype, per_tensor_scale, None, bool(is_swizzled_scales)
     )
+
+
+def nvfp4_amax(t):
+    """torch.max(torch.abs(t)) without the abs temporary on CUDA; NaN propagates as torch.max does."""
+    if not nvfp4_fused_quant_enabled() or not t.is_cuda or t.numel() == 0:
+        return torch.max(torch.abs(t))
+    return torch.linalg.vector_norm(t, ord = float("inf"))
+
+
+def nvfp4_dequantize_fused(
+    qdata,
+    scale,
+    per_tensor_scale,
+    output_dtype,
+    is_swizzled_scales = False,
+):
+    """Bit-exact fused `NVFP4Tensor.dequantize`; None when the kernel cannot take the input (caller falls back to torchao)."""
+    if (
+        triton is None
+        or not nvfp4_fused_quant_enabled()
+        or not qdata.is_cuda
+        or qdata.dim() != 2
+        or qdata.dtype != torch.uint8
+        or not qdata.is_contiguous()
+        or output_dtype not in (torch.bfloat16, torch.float16, torch.float32)
+        or torch.compiler.is_compiling()
+        or _declined(qdata, scale, per_tensor_scale)
+        or qdata.numel() == 0
+    ):
+        return None
+    M, K = qdata.shape[0], qdata.shape[1] * 2
+    if K % 16:
+        return None
+    try:
+        if is_swizzled_scales:
+            from torchao.prototype.mx_formats.utils import from_blocked
+            scale = from_blocked(scale, M, K // 16)
+        scale = scale.contiguous().view(torch.uint8)
+        if scale.numel() != M * (K // 16) or scale.device != qdata.device:
+            return None
+        pts = None
+        if per_tensor_scale is not None:
+            if per_tensor_scale.numel() != 1 or per_tensor_scale.device != qdata.device:
+                return None
+            pts = per_tensor_scale.reshape(1).to(torch.float32)
+        return _dequantize_launch(qdata, scale, pts, output_dtype)
+    except torch.cuda.OutOfMemoryError:
+        raise
+    except Exception:
+        return None
+
+
+def _dequantize_launch(qdata, scale_u8, pts, output_dtype):
+    M, K = qdata.shape[0], qdata.shape[1] * 2
+    out = torch.empty(M, K, dtype = output_dtype, device = qdata.device)
+    n_groups = M * (K // 16)
+    grid = (max(1, -(-n_groups // _BLOCK_GROUPS)),)
+    with torch.cuda.device(qdata.device) if qdata.is_cuda else _nullcontext():
+        _dequant_kernel[grid](
+            qdata,
+            scale_u8,
+            pts if pts is not None else scale_u8,
+            out,
+            n_groups,
+            HAS_PTS = pts is not None,
+            BLOCK_G = _BLOCK_GROUPS,
+            enable_fp_fusion = True,
+        )
+    return out
