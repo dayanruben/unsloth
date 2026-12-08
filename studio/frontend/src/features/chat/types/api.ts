@@ -424,6 +424,8 @@ export interface InferenceStatusResponse {
   serving_quants?: (string | null)[];
   resident_mib?: number | null;
   resident_on_gpu?: boolean | null;
+  /** A Vulkan llama.cpp's buffers, MiB by Vulkan ordinal. */
+  resident_vulkan_mib?: Record<string, number> | null;
   /** Keep multiple models loaded, as saved on the server. Absent from older servers. */
   multi_model_mode?: "off" | "fit" | "always";
   inference?: {
@@ -559,6 +561,7 @@ export interface ApiMonitorEntry {
   context_length?: number | null;
   context_usage?: number | null;
   prompt_tokens?: number | null;
+  cached_prompt_tokens?: number | null;
   completion_tokens?: number | null;
   total_tokens?: number | null;
   error?: string | null;
@@ -817,7 +820,6 @@ export interface OpenAIChatChunk {
     summary_failed?: boolean;
     // boundary text lets the count be re-derived after deleting an already evicted prompt
     boundary_anchor?: string;
-    boundary_tool_answer?: boolean;
     // discard a replayed boundary when its trim used more headroom than the current request
     boundary_headroom_ratio?: number;
     // the latest tool-loop message may be a tool result rather than a user message

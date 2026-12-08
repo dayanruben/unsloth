@@ -11,6 +11,7 @@ import torch
 
 __all__ = [
     "UnslothMuon",
+    "fused_blocks_for",
     "muon_param_groups",
     "zeropower_via_newtonschulz",
 ]
@@ -944,6 +945,110 @@ def muon_param_groups(
     return groups
 
 
+_SPLIT_FUSED_ENV = "UNSLOTH_MUON_SPLIT_FUSED"
+
+
+def _split_fused_on():
+    return os.environ.get(_SPLIT_FUSED_ENV, "1").strip().lower() not in _FALSE_VALUES + ("off",)
+
+
+def _weight_of(module, attr):
+    layer = getattr(module, attr, None)
+    weight = getattr(layer, "weight", None) if isinstance(layer, torch.nn.Module) else layer
+    return weight if isinstance(weight, torch.nn.Parameter) else None
+
+
+def _row_blocks(sizes):
+    out, start = [], 0
+    for size in sizes:
+        out.append(slice(start, start + size))
+        start += size
+    return out
+
+
+def _fused_spec(module, attr, weight, config):
+    shape = tuple(weight.shape)
+    get = lambda key, default = None: getattr(config, key, None) or default
+    if attr == "qkv_proj" and weight.ndim == 2 and "phi" in type(module).__name__.lower():
+        heads = get("num_attention_heads")
+        if not heads:
+            return None
+        kv = get("num_key_value_heads", heads)
+        dim = getattr(module, "head_dim", None) or get("head_dim") or get("hidden_size", 0) // heads
+        sizes = (heads * dim, kv * dim, kv * dim)
+    elif attr == "kv_a_proj_with_mqa" and weight.ndim == 2:
+        sizes = (get("kv_lora_rank", 0), get("qk_rope_head_dim", 0))
+    elif attr == "gate_up_proj" and weight.ndim == 2:
+        if shape[0] % 2:
+            return None
+        sizes = (shape[0] // 2, shape[0] // 2)
+    elif attr == "gate_up_proj" and weight.ndim == 3:
+        # Expert stacks: [E, 2I, H], or [E, H, 2I] if transposed; gate/up concatenated or interleaved.
+        transposed = getattr(module, "is_transposed", None)
+        if transposed is None:
+            hidden = get("hidden_size")
+            if not hidden or (shape[1] == hidden) == (shape[2] == hidden):
+                return None
+            transposed = shape[1] == hidden
+        axis = 2 if transposed else 1
+        if shape[axis] % 2:
+            return None
+        concatenated = getattr(module, "is_concatenated", None)
+        if concatenated is None:
+            concatenated = "gptoss" not in type(module).__name__.lower()
+        if concatenated:
+            return axis, _row_blocks((shape[axis] // 2, shape[axis] // 2))
+        return axis, [slice(0, None, 2), slice(1, None, 2)]
+    else:
+        return None
+    if min(sizes) <= 0 or sum(sizes) != shape[0]:
+        return None
+    return 0, _row_blocks(sizes)
+
+
+_FUSED_ATTRS = ("qkv_proj", "gate_up_proj", "kv_a_proj_with_mqa")
+
+
+def fused_blocks_for(model):
+    root = getattr(model, "config", None)
+    root = root.get_text_config() if hasattr(root, "get_text_config") else root
+    blocks = {}
+    for module in model.modules():
+        config = getattr(module, "config", None) or root
+        if hasattr(config, "get_text_config"):
+            try:
+                config = config.get_text_config()
+            except Exception:
+                pass
+        for attr in _FUSED_ATTRS:
+            weight = _weight_of(module, attr)
+            if weight is None or not weight.requires_grad or weight.ndim not in (2, 3):
+                continue
+            spec = _fused_spec(module, attr, weight, config)
+            if spec is not None:
+                blocks[id(weight)] = spec
+    return blocks
+
+
+def _block_views(t, spec):
+    axis, slices = spec
+    index = [slice(None)] * t.ndim
+    out = []
+    for s in slices:
+        index[axis] = s
+        out.append(t[tuple(index)])
+    return out
+
+
+def _spec_covers(spec, shape):
+    """The blocks tile the axis exactly (a stale spec from a replaced or resized weight would skip rows)."""
+    axis, slices = spec
+    if axis >= len(shape):
+        return False
+    n = shape[axis]
+    return sum(len(range(*s.indices(n))) for s in slices) == n
+
+
 class UnslothMuon(torch.optim.Optimizer):
     _unsloth_muon_sr = True
 
@@ -969,6 +1074,8 @@ class UnslothMuon(torch.optim.Optimizer):
         distributed_ns = False,
         process_group = None,
         momentum_8bit = False,
+        fused_blocks = None,
+        split_fused = True,
     ):
         if isinstance(lr, torch.Tensor) and lr.numel() != 1:
             raise ValueError("Tensor lr must be 1-element")
@@ -990,6 +1097,7 @@ class UnslothMuon(torch.optim.Optimizer):
         self.distributed_ns = bool(distributed_ns)
         self.process_group = process_group
         self.momentum_8bit = bool(momentum_8bit)
+        self.fused_blocks = dict(fused_blocks or {}) if split_fused else {}
         self._ns_replicated = {}
         muon_defaults = {
             "momentum": momentum,
@@ -1074,6 +1182,7 @@ class UnslothMuon(torch.optim.Optimizer):
         self.__dict__.setdefault("ns_fp16_accumulate", False)
         self.__dict__.setdefault("distributed_ns", False)
         self.__dict__.setdefault("momentum_8bit", False)
+        self.__dict__.setdefault("fused_blocks", {})
         self.__dict__.setdefault("process_group", None)
         self.__dict__.setdefault("_ns_replicated", {})
         self.__dict__.setdefault("_adamw_ids", set())
@@ -1350,6 +1459,9 @@ class UnslothMuon(torch.optim.Optimizer):
                 if not params:
                     self._ns_group([], [])
                     return
+        owners, bases = params, [0] * len(params)
+        if not eight and self.__dict__.get("fused_blocks") and _split_fused_on():
+            params, grads, bufs, owners, bases = self._split_fused(params, grads, bufs, sr_steps)
         if not sr_steps and not eight:
             graphed = self._graph_step(group, params, grads, bufs, lr)
             if graphed:
@@ -1361,7 +1473,7 @@ class UnslothMuon(torch.optim.Optimizer):
         held = [t for b in bufs for t in b[:2]] if eight else bufs
         if not self.batched or not _foreach_ok(params + grads + held):
             self._ns_group([], [])
-            for p, g, buf in zip(params, grads, bufs):
+            for p, g, buf, owner, base in zip(params, grads, bufs, owners, bases):
                 if eight:
                     if not _foreach_ok([p, g]):
                         raise RuntimeError(
@@ -1382,8 +1494,10 @@ class UnslothMuon(torch.optim.Optimizer):
                         ]
                     )
                 alpha = -_adjust_lr(lr, adjust_lr_fn, p.shape)
-                if id(p) in sr_steps:
-                    sr.update_(self, p, p.detach(), update, 0, decay, alpha, sr_steps[id(p)])
+                if id(owner) in sr_steps:
+                    sr.update_(
+                        self, owner, p.detach(), update, base, decay, alpha, sr_steps[id(owner)]
+                    )
                     continue
                 p.mul_(1 - lr * weight_decay)
                 p.add_(update, alpha = alpha)
@@ -1399,10 +1513,12 @@ class UnslothMuon(torch.optim.Optimizer):
             for i, e, k in layout:
                 p, g, buf = params[i], grads[i], bufs[i]
                 if e is None:
-                    chunk.append((p, g, buf, p, 0))
+                    chunk.append((p, g, buf, owners[i], bases[i]))
                 else:
                     piece = _q8_slice(buf, e, k) if eight else buf[e : e + k]
-                    chunk.append((p[e : e + k], g[e : e + k], piece, p, e * m * n))
+                    chunk.append(
+                        (p[e : e + k], g[e : e + k], piece, owners[i], bases[i] + e * m * n)
+                    )
             chunks.append((chunk, count, m, n, device, dtype, stack_dtype, alpha))
 
         ns = (coefficients, ns_steps, eps, momentum, nesterov, fp16_acc)
@@ -1412,6 +1528,50 @@ class UnslothMuon(torch.optim.Optimizer):
             return self._ns_owned(chunks, ns, apply, pg)
         for c in chunks:
             self._ns_apply(c, self._ns_chunk(c, ns), apply)
+
+    def _split_fused(self, params, grads, bufs, sr_steps):
+        """Per-block views of fused weights, cached so ids stay stable for CUDA graphs and replicas."""
+        cache = self.__dict__.get("_fused_views")
+        if cache is None:
+            cache = self.__dict__["_fused_views"] = {}
+        compiling = _compiling()
+        out = ([], [], [], [], [])
+        for p, g, buf in zip(params, grads, bufs):
+            spec = self.fused_blocks.get(id(p))
+            views = None
+            if (
+                spec is not None
+                and _foreach_ok([p, g, buf])
+                and g.shape == p.shape == buf.shape
+                and _spec_covers(spec, p.shape)
+            ):
+                if compiling:
+                    views = _block_views(p, spec)  # no data_ptr: it breaks the graph
+                else:
+                    hit = cache.get(id(p))
+                    if (
+                        hit is None
+                        or hit[0] is not p
+                        or hit[1] != (p.data_ptr(), p.shape, p.stride())
+                    ):
+                        hit = cache[id(p)] = (
+                            p,
+                            (p.data_ptr(), p.shape, p.stride()),
+                            _block_views(p, spec),
+                        )
+                    views = hit[2]
+                if id(p) in sr_steps and not all(v.is_contiguous() for v in views):
+                    views = None  # stochastic rounding needs contiguous spans
+            if views is None:
+                for row, t in zip(out, (p, g, buf, p, 0)):
+                    row.append(t)
+                continue
+            axis, slices = spec
+            n, stride = p.shape[axis], p.stride(axis)
+            for v, gv, bv, s in zip(views, _block_views(g, spec), _block_views(buf, spec), slices):
+                for row, t in zip(out, (v, gv, bv, p, s.indices(n)[0] * stride)):
+                    row.append(t)
+        return out
 
     def _row_shards(self, group, params, grads, bufs, sr_steps, lr):
         """2-D row shards go to _owner_ns, expert stacks step on their local tensors; returns the leftovers, or
@@ -1460,6 +1620,8 @@ class UnslothMuon(torch.optim.Optimizer):
             lb.lerp_(lg, 1 - momentum)
             if lp.numel() == 0:
                 continue
+            # Without replicas each expert has one owner, so the half-Gram needs no agreement
+            replicated = any(mesh.size(d) > 1 for d in range(mesh.ndim) if d != dim)
             m, n = p.shape[-2:]
             start = _row_spans(p.shape[0], mesh.size(dim))[mesh.get_local_rank(dim)][0]
             alpha = -_adjust_lr(lr, group["adjust_lr_fn"], (m, n))
@@ -1472,14 +1634,54 @@ class UnslothMuon(torch.optim.Optimizer):
             for e in range(0, lp.size(0), per):
                 b = lb[e : e + per]
                 update = lg[e : e + per].lerp(b, momentum) if nesterov else b
-                update = zeropower_via_newtonschulz(
-                    update, group["ns_coefficients"], group["ns_steps"], group["eps"], dtype,
-                    self.ns_fp16_accumulate,
-                )  # fmt: skip
+                with contextlib.nullcontext() if replicated else _single_owner_newton_schulz():
+                    update = zeropower_via_newtonschulz(
+                        update, group["ns_coefficients"], group["ns_steps"], group["eps"], dtype,
+                        self.ns_fp16_accumulate,
+                    )  # fmt: skip
                 sr.update_(
                     self, p, lp[e : e + per], update, (start + e) * m * n, decay, alpha,
                     sr_steps[id(p)],
                 )  # fmt: skip
+
+    def _fit_rounds(self, shapes, owners, world, pg, device, stack_dtype, dtype, gather_temp):
+        """Owner rounds at the configured size, split into more rounds when their buffers would not fit the free
+        memory of the smallest rank (every rank must pair the same all_to_all calls, so the ranks agree on it)."""
+        budget = _round_bytes()
+        if not _round_guard_on() or not (
+            os.environ.get(_FREE_MB_ENV, "").strip() or device.type == "cuda"
+        ):
+            return _owner_rounds(shapes, owners, world, stack_dtype, budget)
+        key = (
+            tuple(shapes), world, budget, str(stack_dtype), str(dtype), gather_temp, self.batched,
+            str(self.ns_dtype), _stacking(device, self.ns_dtype),
+        )  # fmt: skip
+        ladder = _ROUND_LADDERS.get(key)
+        if ladder is None:
+            ladder = _round_ladder(
+                shapes, owners, world, device, stack_dtype, dtype, gather_temp, self.batched,
+                self.ns_dtype, budget,
+            )  # fmt: skip
+            _ROUND_LADDERS[key] = ladder
+        if len(ladder) == 1:
+            # Nothing to split: one weight per owner per round already.
+            return ladder[0][2]
+        headroom = _owner_headroom(device)
+        if headroom is None:
+            return ladder[0][2]
+        import torch.distributed as dist
+
+        # Peaks depend on the local stack layout, so agree on which sizes fit on every rank, not on headroom.
+        fits = torch.tensor(
+            [int(peak <= headroom) for _, peak, _ in ladder], dtype = torch.int32, device = device
+        )
+        dist.all_reduce(fits, op = dist.ReduceOp.MIN, group = pg)
+        _SHARDED_CALLS["guards"] += 1
+        fits = fits.tolist()
+        pick = fits.index(1) if 1 in fits else len(ladder) - 1
+        if pick:
+            _SHARDED_CALLS["split_steps"] += 1
+        return ladder[pick][2]
 
     def _owner_ns(self, group, members, lr, sr_steps):
         """Newton-Schulz once per 2-D weight on its owner rank (DTensor NS would run collectives every iteration)."""
@@ -1526,7 +1728,12 @@ class UnslothMuon(torch.optim.Optimizer):
                 )
         torch._foreach_lerp_(lb, lg, 1 - momentum)
         owners = _assign_owners(shapes, world)
-        rounds = _owner_rounds(shapes, owners, world, stack_dtype)
+        gather_temp = 0
+        if nesterov and host == device and any(g.dtype != stack_dtype for g in lg):
+            gather_temp = max(g.element_size() for g in lg)
+        rounds = self._fit_rounds(
+            shapes, owners, world, pg, device, stack_dtype, dtype, gather_temp
+        )
         _SHARDED_CALLS["owner_matrices"] += sum(1 for o in owners if o == rank)
         decay = None
         if weight_decay != 0 and lr != 0:
@@ -1626,12 +1833,14 @@ class UnslothMuon(torch.optim.Optimizer):
             ret = torch.empty(sum(splits), dtype = dtype, device = device)
             work = dist.all_to_all_single(ret, back, splits, recv_splits, group = pg, async_op = True)
             _SHARDED_CALLS["collectives"] += 1
-            return work, back, ret, owned
+            return [work, back, ret, owned]
 
         def apply(pending):
+            # The work handle keeps its buffers alive: drop it with the reply rows once received.
             work, back, ret, owned = pending
+            pending.clear()
             work.wait()
-            del back
+            del work, back
             if host != device:
                 ret = ret.to(host)
             buckets, buckets_index, offset = {}, {}, 0
@@ -1669,8 +1878,10 @@ class UnslothMuon(torch.optim.Optimizer):
         pending_gather, pending_back = gather(0), None
         for k in range(len(rounds)):
             work, send, recv, owned, splits, recv_splits = pending_gather
+            pending_gather = None
             work.wait()
-            del send
+            # The work handle holds the send and receive buffers: free it so the rows go once used.
+            del work, send
             pending_gather = gather(k + 1) if k + 1 < len(rounds) else None
             box = [recv]
             del recv
@@ -2430,7 +2641,13 @@ def _default_routes():
 _ROW_SHARD_ENV = "UNSLOTH_MUON_FSDP2_OWNER"
 _ROUND_MB_ENV = "UNSLOTH_MUON_FSDP2_ROUND_MB"
 _ROUND_BYTES = 256 << 20
-_SHARDED_CALLS = {"owner_matrices": 0, "local_stacks": 0, "rounds": 0, "collectives": 0}
+_ROUND_GUARD_ENV = "UNSLOTH_MUON_FSDP2_ROUND_GUARD"
+_FREE_MB_ENV = "UNSLOTH_MUON_FSDP2_FREE_MB"
+_SHARDED_CALLS = {
+    "owner_matrices": 0, "local_stacks": 0, "rounds": 0, "collectives": 0, "guards": 0,
+    "split_steps": 0,
+}  # fmt: skip
+_ROUND_LADDERS = {}
 
 
 def _row_sharded(p, grad, buf):
@@ -2500,9 +2717,16 @@ def _round_bytes():
         return _ROUND_BYTES
 
 
-def _owner_rounds(shapes, owners, world, dtype):
-    """Rounds of [weights per owner], at most _round_bytes() per owner (min one weight), to bound gathered memory."""
-    budget = _round_bytes()
+def _owner_rounds(
+    shapes,
+    owners,
+    world,
+    dtype,
+    budget = None,
+):
+    """Rounds of [weights per owner], at most budget (_round_bytes()) per owner (min one weight), to bound gathered
+    memory."""
+    budget = _round_bytes() if budget is None else budget
     itemsize = (
         getattr(dtype, "itemsize", None)
         or torch.empty((), dtype = dtype, device = "cpu").element_size()
@@ -2525,6 +2749,157 @@ def _owner_rounds(shapes, owners, world, dtype):
     return [
         [segments[k] if k < len(segments) else [] for segments in per_rank] for k in range(count)
     ]
+
+
+def _owner_gather_on():
+    return os.environ.get(_ROW_SHARD_ENV, "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def _round_guard_on():
+    return os.environ.get(_ROUND_GUARD_ENV, "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def _owner_headroom(device):
+    """Local free memory for the owner round buffers: CUDA free + cached-but-unused bytes, minus 10% for
+    fragmentation. UNSLOTH_MUON_FSDP2_FREE_MB (set on every rank) overrides it on any device. None: no guard."""
+    raw = os.environ.get(_FREE_MB_ENV, "").strip()
+    if raw:
+        return int(float(raw) * (1 << 20))
+    if device.type == "cuda":
+        free, _ = torch.cuda.mem_get_info(device)
+        cached = torch.cuda.memory_reserved(device) - torch.cuda.memory_allocated(device)
+        return int(0.9 * (free + max(0, cached)))
+    return None
+
+
+def _owner_layout(mine, shapes, device, batched, ns_dtype, dtype, stack_dtype):
+    """(count, m, n) of each Newton-Schulz stack the owner builds for its weights of one round (as _owner_ns_mesh)."""
+    if not mine:
+        return []
+    if not batched:
+        return [(1, *shapes[i]) for i in mine]
+    placeholders = [_Matrix(shapes[i], device) for i in mine]
+    return [(count, m, n) for _, count, m, n, *_ in _chunk_layout(placeholders, ns_dtype)]
+
+
+def _ns_stack_bytes(count, m, n, stack, ns):
+    """(peak, kept) bytes of one owner Newton-Schulz stack: the stack and the direct-form iteration (Y, Y Y^T,
+    the polynomial, the next Y), and the orthogonalized result it keeps. fp16 NS keeps a float32 stack and makes a
+    float16 copy; a single matrix also keeps its stack alive until the iteration returns."""
+    mn, ss = m * n, min(m, n) ** 2
+    if stack != ns:
+        if count == 1:
+            return stack * mn + max(
+                stack * mn + ns * mn, ns * (2 * mn + 2 * ss), ns * (mn + 3 * ss)
+            ), ns * mn
+        return count * max((stack + ns) * mn, ns * max(mn + 2 * ss, 2 * mn + ss)), count * ns * mn
+    if count == 1:
+        return ns * max(3 * mn + 2 * ss, 2 * mn + 3 * ss), ns * mn
+    return count * ns * max(mn + 2 * ss, 2 * mn + ss), count * ns * mn
+
+
+def _owner_round_peak(shapes, rounds, world, rank, layout, stack, out, gather_temp):
+    """Peak bytes the owner rounds hold on one rank, in _owner_ns_mesh's order: the gathered round, the next round's
+    send / receive buffers in flight, its Newton-Schulz stacks and kept results, the reply buffers, and the previous
+    round's reply until it is applied. stack / out / gather_temp: element sizes (stack dtype, NS output dtype, the
+    nesterov temporary or 0)."""
+    spans = [_row_spans(m, world) for m, _ in shapes]
+    local = [(spans[i][rank][1] - spans[i][rank][0]) * shapes[i][1] for i in range(len(shapes))]
+    sends = [sum(local[i] for owned in r for i in owned) for r in rounds]
+    recvs = [sum(shapes[i][0] * shapes[i][1] for i in r[rank]) for r in rounds]
+    live = peak = 0
+
+    def alloc(nbytes):
+        nonlocal live, peak
+        live += nbytes
+        peak = max(peak, live)
+
+    def gather(k):
+        alloc(sends[k] * stack)
+        alloc(
+            sends[k] * gather_temp
+        )  # nesterov lerp temporary, freed once copied into the send buffer
+        alloc(-sends[k] * gather_temp)
+        alloc(recvs[k] * stack)
+
+    gather(0)
+    previous = 0
+    for k, owned in enumerate(rounds):
+        alloc(-sends[k] * stack)
+        if k + 1 < len(rounds):
+            gather(k + 1)
+        kept = 0
+        for count, m, n in layout(owned[rank]):
+            transient, result = _ns_stack_bytes(count, m, n, stack, out)
+            alloc(transient)
+            alloc(result - transient)
+            kept += result
+        alloc(-recvs[k] * stack)
+        alloc(recvs[k] * out)
+        alloc(-kept)
+        alloc(sends[k] * out)
+        alloc(-previous)
+        previous = (recvs[k] + sends[k]) * out
+    return peak
+
+
+def _itemsize(dtype):
+    return (
+        getattr(dtype, "itemsize", None)
+        or torch.empty((), dtype = dtype, device = "cpu").element_size()
+    )
+
+
+def _round_ladder(
+    shapes, owners, world, device, stack_dtype, dtype, gather_temp, batched, ns_dtype, budget
+):
+    """[(round bytes, peak over ranks, rounds)], halving the round size until each owner sends one weight a round."""
+    stack, out = _itemsize(stack_dtype), _itemsize(dtype)
+
+    def layout(mine):
+        return _owner_layout(mine, shapes, device, batched, ns_dtype, dtype, stack_dtype)
+
+    ladder = []
+    while True:
+        rounds = _owner_rounds(shapes, owners, world, stack_dtype, budget)
+        peak = max(
+            _owner_round_peak(shapes, rounds, world, r, layout, stack, out, gather_temp)
+            for r in range(world)
+        )
+        ladder.append((budget, peak, rounds))
+        if all(len(owned) <= 1 for r in rounds for owned in r) or budget <= 1:
+            return ladder
+        budget //= 2
+
+
+def owner_gather_peak_bytes(
+    shapes,
+    world,
+    device,
+    ns_dtype = None,
+    grad_dtype = None,
+    nesterov = True,
+    batched = True,
+):
+    """Peak per-rank bytes of the FSDP2 owner-gather rounds for 2-D Muon weights of these (full) shapes at the
+    configured round size, the largest over ranks (the memory planners' price of _owner_ns_mesh)."""
+    shapes = [tuple(int(d) for d in s) for s in shapes if len(s) == 2]
+    if world <= 1 or not shapes:
+        return 0
+    if not _owner_gather_on():
+        return 0
+    device = torch.device(device)
+    dtype = _ns_dtype(device, ns_dtype)
+    stack_dtype = torch.float32 if dtype == torch.float16 else dtype
+    gather_temp = 0
+    if nesterov and grad_dtype is not None and grad_dtype != stack_dtype:
+        gather_temp = _itemsize(grad_dtype)
+    owners = _assign_owners(shapes, world)
+    ladder = _round_ladder(
+        shapes, owners, world, device, stack_dtype, dtype, gather_temp, batched, ns_dtype,
+        _round_bytes(),
+    )  # fmt: skip
+    return ladder[0][1]
 
 
 class _Matrix:
@@ -2552,6 +2927,57 @@ _MUON_MARKER = "unsloth_muon"
 _TRUE_VALUES = ("1", "true", "yes")
 _FALSE_VALUES = ("0", "false", "no")
 _announced = False
+_MUON_8BIT_DEFAULT_ENV = "UNSLOTH_MUON_8BIT_DEFAULT"
+
+
+def _distributed_world():
+    try:
+        import torch.distributed as dist
+        if dist.is_available() and dist.is_initialized():
+            return dist.get_world_size()
+    except Exception:
+        pass
+    try:
+        return int(os.environ.get("WORLD_SIZE", "1") or 1)
+    except ValueError:
+        return 1
+
+
+def default_momentum_8bit(args, model):
+    """Default 8-bit momentum for single-process, single-device full finetuning on GPU (measured on Qwen3-0.6B/T4)."""
+    if os.environ.get(_MUON_8BIT_DEFAULT_ENV, "").strip().lower() in _FALSE_VALUES:
+        return False
+    if model is None or getattr(model, "peft_config", None):
+        return False
+    if _distributed_world() > 1 or getattr(args, "fsdp", None):
+        return False
+    try:
+        trainable = [p for p in model.parameters() if p.requires_grad]
+    except Exception:
+        return False
+    if len({p.device for p in trainable}) != 1:
+        return False
+    floor = _muon_8bit_min_numel()
+    large = [p for p in trainable if p.ndim in (2, 3) and p.numel() >= floor]
+    # The 8-bit path skips per-block Newton-Schulz on fused weights (qkv_proj, gate_up_proj).
+    fused = fused_blocks_for(model) if _split_fused_on() else {}
+    if any(id(p) in fused for p in large):
+        return False
+    return any(_on_gpu(p) for p in large)
+
+
+def _on_gpu(p):
+    return p.is_cuda
+
+
+def resolve_momentum_8bit(
+    args,
+    model,
+    explicit = None,
+):
+    if explicit is not None:
+        return bool(explicit)
+    return default_momentum_8bit(args, model)
 
 
 def is_muon(optim):
@@ -2664,6 +3090,7 @@ def _parse_optim_args(optim_args):
             "ns_fp16_accumulate",
             "distributed_ns",
             "momentum_8bit",
+            "split_fused",
         ):
             if value.lower() not in _TRUE_VALUES + _FALSE_VALUES:
                 raise ValueError(
@@ -2683,7 +3110,7 @@ def _parse_optim_args(optim_args):
             raise ValueError(
                 f"Unsloth: optim = 'muon' does not understand optim_args key {key!r}. "
                 "Supported: momentum, nesterov, ns_steps, adjust_lr_fn, batched, ns_dtype, ns_fp16_accumulate, "
-                "distributed_ns, momentum_8bit."
+                "distributed_ns, momentum_8bit, split_fused."
             )
     return parsed
 
@@ -2708,13 +3135,22 @@ def get_muon_cls_and_kwargs(args, model):
         "adamw_eps": args.adam_epsilon,
         "adamw_param_ids": adamw_param_ids_for(model),
         "require_muon": True,
+        "fused_blocks": fused_blocks_for(model),
     }
     kwargs.update(_parse_optim_args(getattr(args, "optim_args", None)))
+    if "momentum_8bit" not in kwargs and default_momentum_8bit(args, model):
+        kwargs["momentum_8bit"] = True
+        print(
+            "Unsloth: Muon keeps 8-bit momentum for hidden weights of at least "
+            f"{_muon_8bit_min_numel()} elements (full finetuning, one process). "
+            "Set optim_args = 'momentum_8bit=false' or UNSLOTH_MUON_8BIT_DEFAULT=0 for float32 momentum."
+        )
     if not _announced:
         _announced = True
         print(
             "Unsloth: using Muon (optim = 'muon'): Newton-Schulz orthogonalized momentum for 2-D hidden "
-            "weights (LoRA A / B included) and 3-D expert stacks, AdamW for embeddings, lm_head, norms "
+            "weights (LoRA A / B included) and 3-D expert stacks (fused q / k / v and gate / up blocks each on "
+            "their own), AdamW for embeddings, lm_head, norms "
             f"and biases. Muon lr is scaled by adjust_lr_fn = {kwargs.get('adjust_lr_fn', 'match_rms_adamw')!r}."
         )
     return UnslothMuon, kwargs
