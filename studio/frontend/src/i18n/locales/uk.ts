@@ -761,6 +761,8 @@ export const uk = {
     },
   },
   managedEngines: {
+    strataFullInstall: "Для Strata потрібне повне встановлення Unsloth Studio.",
+    useLlamaCpp: "Використовувати llama.cpp",
     gpu: "GPU",
     gpuHelp: "Виберіть, які GPU використовувати.",
     parallelism: "Режим кількох GPU",
@@ -1032,8 +1034,10 @@ export const uk = {
       "Для стиснення потрібна модель GGUF або MLX з підтримкою інструментів",
   },
   chatFiles: {
+    search: "Пошук за назвами файлів або запитами",
+    otherFiles: "Інші файли",
+    preview: "Попередній перегляд {name}",
     title: "Файли в цьому чаті",
-    code: "Фрагменти коду",
     showInChat: "Показати в чаті",
     download: "Завантажити {name}",
     saveFailed: "Не вдалося зберегти {name}.",
@@ -2581,18 +2585,19 @@ export const uk = {
         timeFormatDescription: "Показувати час у 12- або 24-годинному форматі.",
         timeFormatSystem: "Як у системі",
         timeFormat12: "12-годинний",
-        timeFormat24: "24-годинний",
+        timeFormat24: "24-годинний формат",
         timeZone: "Часовий пояс",
         timeZoneDescription: "Показувати час у вибраному часовому поясі.",
+        time: "Час",
+        timeDescription: "Формат годинника й часовий пояс для всього часу в Unsloth.",
         timeZoneSystem: "Як у системі",
         timeZoneSearch: "Шукати часові пояси",
         timeZoneNoResults: "Немає відповідних часових поясів",
       },
       notifications: {
         sectionTitle: "Сповіщення",
-        showLoadedModels: "Картка завантажених моделей",
-        showLoadedModelsDescription:
-          "Картка в кутку з усіма завантаженими моделями, щоб вивантажити будь-яку одним клацанням.",
+        showLoadedModels: "Показувати картку завантажених моделей",
+        showLoadedModelsDescription: "Невелика картка в кутку зі списком моделей у пам’яті, щоб вивантажити будь-яку одним клацанням.",
         updateReminders: "Нагадування про оновлення",
         updateRemindersDescription:
           "Як часто пропонувати нову версію, коли вона доступна.",
@@ -2624,6 +2629,12 @@ export const uk = {
           "Не вдалося оновити параметр піктограми в рядку меню.",
         loadError: "Не вдалося завантажити параметр запуску під час входу.",
         saveError: "Не вдалося оновити параметр запуску під час входу.",
+      },
+      desktopApp: {
+        sectionTitle: "Застосунок для комп’ютера",
+      },
+      transfers: {
+        sectionTitle: "Завантаження та вивантаження",
       },
       power: {
         sectionTitle: "Живлення",
@@ -4181,6 +4192,10 @@ export const uk = {
         "Отримуйте доступ до цього Unsloth з інших своїх пристроїв через локальну мережу або тимчасову загальнодоступну URL-адресу.",
     },
     apiKeys: {
+      requestUsage: {
+        label: "Повідомляти про використання токенів",
+        description: "Запитує в ендпоінта точну кількість токенів, щоб панель контексту показувала реальне використання. Вимкніть, якщо ендпоінт відхиляє запити.",
+      },
       title: "API",
       description:
         "Доступ до Unsloth через API, сумісний з OpenAI та Anthropic.",
@@ -4480,7 +4495,7 @@ export const uk = {
         "Документація, нотатки до випуску, відгуки й відомості про збірку.",
       studioVersion: "Версія Unsloth",
       packageVersion: "Версія пакета",
-      desktopAppVersion: "Версія застосунку для комп’ютера",
+      backendVersion: "Версія серверної частини",
       desktopAppVersionUnavailable: "Недоступно",
       llamaCppVersion: "Версія llama.cpp",
       audioCppVersion: "Версія audio.cpp",
@@ -4565,7 +4580,7 @@ export const uk = {
         desktopAvailableDescription:
           "Оновіть зараз, і застосунок для комп’ютера перезапуститься після завершення.",
         desktopExternalServer:
-          "Під’єднано до сервера Unsloth на порту {port}, який цей застосунок не запускав, наприклад `unsloth studio` у терміналі. Зупиніть його там, де його було запущено, потім закрийте й знову відкрийте застосунок, щоб оновити його.",
+          "Під’єднано до сервера Unsloth на порту {port}, який цей застосунок не запускав, наприклад `unsloth studio` у терміналі. Оновлення спершу зупинить цей сервер.",
         desktopManualInstall:
           "Відкрийте сторінку випуску, щоб інсталювати найновіший пакет для Linux.",
         desktopCheckFailed: "Не вдалося перевірити наявність оновлень",
@@ -4580,6 +4595,7 @@ export const uk = {
         retryCheck: "Спробувати ще раз",
         checking: "Перевірка...",
         updateNow: "Оновити зараз",
+        stopServerAndUpdate: "Зупинити сервер і оновити",
         openReleasePage: "Відкрити сторінку випуску",
         unknownInstall:
           "Не вдалося визначити, як інстальовано Unsloth. Для інсталяцій через інсталятор або PyPI використовуйте наведені вище команди.",
@@ -5240,10 +5256,12 @@ export const uk = {
       offloadPanelVram: "VRAM",
       offloadPanelDepth: "глибина попередньої вибірки",
       offloadPanelPinned: "закріплено",
-      offloadPanelSweepNote:
-        "Рухоме вікно показує порядок отримання шарів, сповільнений для наочності; числа виміряно на останньому кроці.",
       offloadPanelCard: "GPU {index}",
       offloadPanelCardUnknown: "Невідома карта",
+      offloadPanelSweepNote:
+        "Рухоме вікно показує порядок отримання шарів, сповільнений для наочності; числа виміряно на останньому кроці.",
+      offloadPanelRunning: "Виконується",
+      offloadPanelLayer: "Шар {index}",
       gradCheckpoint: "Контрольні точки градієнта",
       gradCheckpointTooltip:
         "Економить пам’ять ціною обчислень, повторно обчислюючи активації.",
@@ -6104,6 +6122,7 @@ export const uk = {
       filter: "Фільтр",
       source: "Джерело",
       fileType: "Тип файлу",
+      unfiledOnly: "Лише елементи поза папками",
       clearFilters: "Очистити фільтри",
       workflow: "Створено за допомогою",
       uploaded: "Вивантажені",
@@ -6448,6 +6467,14 @@ export const uk = {
     },
   },
   projectsPage: {
+    newFolder: "Нова папка",
+    newSubfolder: "Нова підпапка",
+    renameFolder: "Перейменувати папку",
+    deleteFolder: "Видалити папку",
+    folderName: "Назва папки",
+    folderOptions: "Параметри папки",
+    moveToFolder: "Перемістити в папку",
+    removeFromFolder: "Прибрати з папки",
     title: "Проєкти",
     search: "Шукати проєкти",
     importExport: "Імпорт / експорт проєктів",
@@ -6705,6 +6732,7 @@ export const uk = {
   },
   desktopUpdate: {
     updatingBackend: "Оновлення серверної частини...",
+    updatingUnslothAndBackend: "Оновлення Unsloth і серверної частини...",
     downloadingApp: "Завантаження оновлення застосунку...",
     installing: "Інсталяція оновлення...",
     failed: "Не вдалося оновити",

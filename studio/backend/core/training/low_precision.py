@@ -85,6 +85,41 @@ def low_precision_module_counts(model: Any) -> dict[str, int]:
     return dict(counts)
 
 
+_FP8_LORA_KERNELS = "unsloth.kernels.fp8_lora"
+
+
+def fp8_lora_gemm_summary(
+    stats: Optional[dict] = None, compiled: bool = False
+) -> Optional[tuple[str, bool]]:
+    """(log line, warn) from Core's counters in the already imported kernel module; never imports torch or Unsloth.
+    compiled: warn when no base GEMM was counted."""
+    if stats is None:
+        import sys
+
+        module = sys.modules.get(_FP8_LORA_KERNELS)
+        # Older Core leaves some 16-bit fallback paths uncounted and would read as all fp8.
+        if getattr(module, "FP8_LORA_STATS_VERSION", 0) < 2:
+            return None
+        stats = getattr(module, "FP8_LORA_STATS", None)
+    if not isinstance(stats, dict):
+        return None
+    try:
+        fwd, dgrad = int(stats.get("fwd", 0)), int(stats.get("dgrad", 0))
+        fwd_16, dgrad_16 = int(stats["fwd_16bit"]), int(stats["dgrad_16bit"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    fp8, fallback = fwd + dgrad, fwd_16 + dgrad_16
+    if fp8 + fallback == 0:
+        return "FP8 LoRA: no base GEMM was counted", compiled
+    line = (
+        f"FP8 LoRA base GEMMs: fp8 forward {fwd}, backward {dgrad}; "
+        f"16-bit fallbacks forward {fwd_16}, backward {dgrad_16} "
+        "(counted GEMMs only: compiled code, CUDA graph replays and fused kernels reading the weight "
+        "directly are partly uncounted)"
+    )
+    return line, fallback > 0 or fp8 == 0
+
+
 LORA_PRECISION_CHOICES = ("fp8_lora", "gguf_int8_base")
 _PROBE_MARKER = "STUDIO_LORA_PRECISION "
 _PROBE_TIMEOUT_S = 300.0
@@ -184,6 +219,8 @@ def _run_probe() -> dict[str, dict[str, Any]]:
     import subprocess
     import sys
 
+    from utils.child_stdio import utf8_child_env
+
     backend = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     code = (
         "import sys; sys.path.insert(0, %r); from core.training.low_precision import _probe_main; _probe_main()"
@@ -197,7 +234,8 @@ def _run_probe() -> dict[str, dict[str, Any]]:
             encoding = "utf-8",
             errors = "replace",
             timeout = _PROBE_TIMEOUT_S,
-            env = {**os.environ, "UNSLOTH_DISABLE_STATISTICS": "1"},
+            # No argument on purpose: it also drops a stale Xet-shim GPU-init override (probe would read stubs).
+            env = {**utf8_child_env(), "UNSLOTH_DISABLE_STATISTICS": "1"},
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.TimeoutExpired):
