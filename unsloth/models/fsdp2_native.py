@@ -3995,8 +3995,9 @@ def _generate_request_bytes(model, args, kwargs):
         vocab = getattr(config, "vocab_size", None)
         if not all(isinstance(v, int) and v > 0 for v in (layers, hidden, heads, vocab)):
             return None
-        kv_heads = getattr(config, "num_key_value_heads", None) or heads
-        head_dim = getattr(config, "head_dim", None) or hidden // heads
+        from ..utils.per_layer_config import kv_heads_and_head_dim
+
+        kv_heads, head_dim = kv_heads_and_head_dim(config, heads, hidden)
         inter = getattr(config, "intermediate_size", None) or 4 * hidden
         dtype = getattr(config, "torch_dtype", None) or getattr(config, "dtype", None)
         width = dtype.itemsize if isinstance(dtype, torch.dtype) else 4
@@ -5161,6 +5162,13 @@ def native_load_optimizer(model, optimizer, path_or_state):
     inner = _inner_optimizer(optimizer)
     # One GPU's optimizer.pt (keyed by position, bitsandbytes 8-bit codes) keyed by FQN, float32 Adam moments.
     state = as_named_state(root, inner, state)
+    if any(
+        isinstance(e, dict) and "momentum_absmax" in e for e in (state.get("state") or {}).values()
+    ):
+        from ..optimizers.muon_8bit import q8_row_absmax_state
+
+        # Muon 8-bit momentum saved before row-blocked absmax: the shards need one absmax row per weight row.
+        state = q8_row_absmax_state(state)
     # torch cannot shard whole packed moments (no aten.split): load float32, repack, restore saved codes below.
     state, packed = _dense_packed_moments(state)
     # A checkpoint from torch's AdamW resumed into a local-shard bitsandbytes Adam, or back.
