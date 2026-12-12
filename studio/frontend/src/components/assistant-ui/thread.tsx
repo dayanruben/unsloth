@@ -43,6 +43,7 @@ import {
 } from "@/components/assistant-ui/generated-image-overlay-context";
 import { AutoReadAloud } from "@/components/assistant-ui/auto-read-aloud";
 import { CompactionDivider } from "@/components/assistant-ui/compaction-divider";
+import { ModelSwitchCaption } from "@/components/assistant-ui/model-switch-caption";
 import {
   compactionDividerRows,
   compactionToolCallDividers,
@@ -7170,6 +7171,8 @@ const ToolStatusDisplay: FC = () => {
         {kind === "nudge" ? (
           // The spinner is the only role="status" region, so its label is what gets announced.
           <Spinner className="size-3.5" label={toolStatus} />
+        ) : kind === "queue" ? (
+          <HugeiconsIcon icon={Clock01Icon} className="size-3.5" />
         ) : (
           <HugeiconsIcon
             icon={TOOL_STATUS_GLYPHS[kind]}
@@ -9648,6 +9651,7 @@ const UserMessage: FC = () => {
       tabIndex={0}
       {...focusReveal}
     >
+      <ModelSwitchCaption align={characterParts ? "start" : "end"} />
       {characterParts ? (
         <CharacterUserMessageBody parts={characterParts} hasContent={hasContent} />
       ) : (
