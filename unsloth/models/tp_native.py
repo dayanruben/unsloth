@@ -3320,6 +3320,9 @@ def _tp_dropout(
     )
 
 
+_TORCH_SDPA = torch._C._nn.scaled_dot_product_attention
+
+
 def _dropout_mode_class():
     from torch.overrides import TorchFunctionMode
     class _TPDropoutMode(TorchFunctionMode):
@@ -3339,10 +3342,10 @@ def _dropout_mode_class():
                 return _tp_dropout(self.state, *args, **kwargs)
             if func is torch.dropout:
                 return _tp_dropout(self.state, *args, **kwargs)
-            if (
-                func is F.scaled_dot_product_attention
-                and (kwargs.get("dropout_p", args[4] if len(args) > 4 else 0.0) or 0.0) > 0
-            ):
+            # torch hands modes the builtin even when F.scaled_dot_product_attention is wrapped.
+            if (func is F.scaled_dot_product_attention or func is _TORCH_SDPA) and (
+                kwargs.get("dropout_p", args[4] if len(args) > 4 else 0.0) or 0.0
+            ) > 0:
                 raise RuntimeError(
                     f"Unsloth: {self.state.path} passes dropout_p > 0 to scaled_dot_product_attention, which "
                     "draws the mask inside the kernel and cannot be split over the tp ranks' heads; use the eager "
@@ -4561,30 +4564,44 @@ def _check_vocab_labels(labels, vocab):
         )
 
 
-def _vocab_ce_chunk(head, x, labels, softcap, scale, group, lo, width):
-    """Summed cross entropy of one chunk of tokens from this rank's vocab slice (every rank gets the same)."""
+class _VocabCELocal(torch.autograd.Function):
+    """Row sum of exp(logits - m) and the target logit share one dense gradient; autograd would add a second tile."""
+
+    @staticmethod
+    def forward(ctx, logits, m, index):
+        mass = (logits - m.unsqueeze(-1)).exp_()
+        ctx.save_for_backward(mass, index)
+        return mass.sum(-1), logits.gather(-1, index).squeeze(-1)
+
+    @staticmethod
+    @torch.autograd.function.once_differentiable
+    def backward(ctx, grad_sum, grad_picked):
+        mass, index = ctx.saved_tensors
+        # A fresh tile: the saved mass stays intact for a retained graph.
+        grad = mass * grad_sum.unsqueeze(-1)
+        grad.scatter_add_(-1, index, grad_picked.unsqueeze(-1))
+        return grad, None, None
+
+
+def _vocab_ce_chunk(head, x, labels, softcap, scale, group, lo, width, max_cache):
+    """Checkpoint the projection and local statistics, retaining only the global row maxima for replay."""
     logits = _vocab_head_local(head, x).float()
     if scale:
         logits = logits * scale
     if softcap:
         logits = softcap * torch.tanh(logits / softcap)
     with torch.no_grad():
-        m = _all_reduce_max(logits.amax(-1), group)
+        if max_cache:
+            m = max_cache[0]
+        else:
+            m = _all_reduce_max(logits.amax(-1), group)
+            if max_cache is not None:
+                max_cache.append(m)
     valid = labels != -100
     local = labels - lo
     owned = valid & (local >= 0) & (local < width)
-    picked = logits.gather(-1, torch.where(owned, local, 0).unsqueeze(-1)).squeeze(-1)
-    if _vocab_ce_compact():
-        # Both partials are SUM over one group: stack them into a single all-reduce.
-        partial = torch.stack(
-            (torch.exp(logits - m.unsqueeze(-1)).sum(-1), torch.where(owned, picked, 0.0))
-        )
-        sum_exp, target = reduce_from_tp(partial, group).unbind(0)
-    else:
-        sum_exp = reduce_from_tp(torch.exp(logits - m.unsqueeze(-1)).sum(-1), group)
-        target = reduce_from_tp(torch.where(owned, picked, 0.0), group)
-    lse = m + torch.log(sum_exp)
-    return torch.where(valid, lse - target, 0.0).sum()
+    mass, picked = _VocabCELocal.apply(logits, m, torch.where(owned, local, 0).unsqueeze(-1))
+    return m, mass, torch.where(owned, picked, 0.0), valid
 
 
 def vocab_parallel_active(head) -> bool:
@@ -4618,11 +4635,12 @@ def vocab_parallel_cross_entropy(
     logit_scale_divide = 0,
     shift = True,
     chunk_tokens = None,
+    recompute = True,
 ):
     """Vocab-parallel CE, no full logits: max, log-sum-exp, target logit all-reduced over tp; chunks
     recomputed in backward (one 1/tp chunk per rank); returns sum over valid tokens / n_items
-    (mean if None), same on all tp ranks; hidden_states [..., hidden], labels [...]; shift=True
-    shifts labels here."""
+    (mean if None), same on all tp ranks; hidden_states [..., hidden], labels [...]; shift=True shifts
+    labels here. recompute=False keeps local logits: one fp32 tile per chunk, two with softcapping."""
     checkpoint = _torch_checkpoint()
 
     group = head.__dict__["_unsloth_tp_group"]
@@ -4660,18 +4678,32 @@ def vocab_parallel_cross_entropy(
     total = None
     for start in range(0, x.shape[0], chunk_tokens):
         xs, ls = x[start : start + chunk_tokens], labels[start : start + chunk_tokens]
-        part = checkpoint(
-            _vocab_ce_chunk,
-            head,
-            xs,
-            ls,
-            logit_softcapping or 0,
-            scale,
-            group,
-            lo,
-            width,
-            use_reentrant = False,
-        )
+        if recompute:
+            m, mass, picked, valid = checkpoint(
+                _vocab_ce_chunk,
+                head,
+                xs,
+                ls,
+                logit_softcapping or 0,
+                scale,
+                group,
+                lo,
+                width,
+                None if torch.compiler.is_compiling() else [],
+                use_reentrant = False,
+            )
+        else:
+            m, mass, picked, valid = _vocab_ce_chunk(
+                head, xs, ls, logit_softcapping or 0, scale, group, lo, width, None
+            )
+        # Keep the small SUM reductions outside checkpoint replay. Only local logits need recomputing.
+        if _vocab_ce_compact():
+            sum_exp, target = reduce_from_tp(torch.stack((mass, picked)), group).unbind(0)
+        else:
+            sum_exp = reduce_from_tp(mass, group)
+            target = reduce_from_tp(picked, group)
+        lse = m + torch.log(sum_exp)
+        part = torch.where(valid, lse - target, 0.0).sum()
         total = part if total is None else total + part
     if torch.is_tensor(n_items):
         n_items = n_items.to(total.device)
@@ -4711,7 +4743,11 @@ class _VocabParallelSoftmaxStats(torch.autograd.Function):
     def forward(ctx, z, raw_target, owned, group, vocab, want):
         # raw_target: target id - this rank's first id (may fall outside the slice).
         local_target = torch.where(owned, raw_target, 0)
-        with torch.no_grad():
+        # Row stats are replicated and immutable: replay skips the TP collectives.
+        replay = want.get("_replay")
+        if replay:
+            m, log_s, entropy, logp, mean, lssp, top1 = (t.detach() for t in replay)
+        else:
             global_max = _all_reduce_max(z.amax(-1), group)
             m = torch.where(torch.isfinite(global_max), global_max, torch.zeros_like(global_max))
             d = z - m.unsqueeze(-1)
@@ -4760,6 +4796,19 @@ class _VocabParallelSoftmaxStats(torch.autograd.Function):
                 k += 1
             if want["is_top1"]:
                 top1 = (stats[k] > 0) & (stats[k + 1] == 0)
+            if replay is not None:
+                # Clone differentiable outputs so caller in-place writes can't reach the replay cache.
+                replay.extend(
+                    (
+                        m,
+                        log_s,
+                        entropy.clone(),
+                        logp.clone(),
+                        mean.detach(),
+                        lssp.detach(),
+                        top1.detach(),
+                    )
+                )
         ctx.save_for_backward(z, m, log_s, entropy, logp, local_target, owned)
         ctx.mark_non_differentiable(mean, lssp, top1)
         ctx.set_materialize_grads(False)
@@ -4915,7 +4964,8 @@ def vocab_parallel_log_probs_and_entropy(
             lo,
             width,
             vocab,
-            want,
+            # Fresh replay cache per checkpoint, incl. a retained graph's later backward; no cache under torch.compile.
+            dict(want, _replay = []) if grad_on and not torch.compiler.is_compiling() else want,
             None if keep is None else keep[start : start + tile_rows],
         )
         if grad_on:
@@ -5118,6 +5168,37 @@ def vocab_parallel_masked_logprobs(
         )
         if on
     )
+    rows = None
+    if (
+        hidden.device.type == "cpu"
+        and not torch.compiler.is_compiling()
+        and _vocab_ce_compact()
+        and hidden.shape[:-1] == keep.shape
+    ):
+        # TP ranks share the mask, so they drop the same rows; never compact to zero rows (collectives need them).
+        flat = keep.reshape(-1)
+        kept = int(flat.sum())
+        if 0 < kept < flat.numel():
+            rows = flat.nonzero().squeeze(-1)
+    if rows is not None:
+        out = vocab_parallel_log_probs_and_entropy(
+            head,
+            hidden.reshape(-1, hidden.shape[-1]).index_select(0, rows),
+            targets.reshape(-1).index_select(0, rows),
+            temperature = temperature,
+            logit_scale_multiply = logit_scale_multiply,
+            logit_scale_divide = logit_scale_divide,
+            logit_softcapping = logit_softcapping,
+            entropy_requires_grad = entropy_requires_grad is not False,
+            dtype = _vocab_scorer_dtype(head, weight),
+            return_stats = stats or ("logps",),
+            top1_dtype = top1_dtype,
+        )
+        result = [
+            out[name].reshape(-1).new_zeros(keep.shape).masked_scatter(keep, out[name].reshape(-1))
+            for name in ("logps",) + stats
+        ]
+        return result[0] if len(result) == 1 else tuple(result)
     out = vocab_parallel_log_probs_and_entropy(
         head,
         hidden,
@@ -5429,6 +5510,12 @@ def install_vocab_parallel_rl_scorers():
     _VOCAB_RL_INSTALLED.append(True)
 
 
+def _unsloth_imported():
+    """Whether `import unsloth` ran; importing _utils without it would run the device detection the package sets up."""
+    import sys
+    return getattr(sys.modules.get(__name__.split(".")[0]), "__version__", None) is not None
+
+
 def apply_tensor_parallel(
     model,
     tp_mesh = None,
@@ -5470,6 +5557,12 @@ def apply_tensor_parallel(
 
     vllm_views = prepare_vllm_tp_views(model, tp_mesh)
     tp_plan = derive_tp_plan(model, tp, plan)
+    if tp > 1 and tp_mesh.device_type == "cpu" and _unsloth_imported():
+        # CPU loads and explicit meshes get no import-time Trainer patch; otherwise Accelerate wraps tp ranks in DDP.
+        from transformers import Trainer
+        if not getattr(Trainer, "_unsloth_init_wrapped_for_accelerate_gas", False):
+            from ._utils import patch_gradient_accumulation_fix
+            patch_gradient_accumulation_fix(Trainer)
     head = None
     if tp > 1 and _vocab_parallel_requested(config):
         head = _vocab_head_check(model, tp, _tp_chain(model))
@@ -8229,6 +8322,7 @@ _SCALE_DIVISOR = "_unsloth_scaler_dp"
 _DDP_MESH = "_unsloth_tp_ddp_mesh"
 _DP_SYNC = "_unsloth_tp_dp_sync"
 _TP_GATHER = "_unsloth_tp_gather_mesh"
+_TP_ROLLOUT_COPIES = "_unsloth_tp_rollout_copies"
 _UNSUPPORTED_OPTIMIZERS = (
     "8bit",
     "bnb",
@@ -8395,9 +8489,31 @@ def _refuse_full_finetuning_fsdp2(model):
         )
 
 
+def _tp_repeat_sampler_set_epoch(sampler, epoch):
+    """Advance from the last recorded epoch and never rewind: Accelerate < 1.15 sends set_epoch(0) late."""
+    previous, state = sampler._unsloth_epoch_state
+    epoch = max(int(epoch), previous)
+    sampler.generator.set_state(state)
+    for _ in range(epoch - previous):
+        torch.randperm(sampler.num_samples, generator = sampler.generator)
+    sampler._unsloth_epoch_state = (epoch, sampler.generator.get_state())
+
+
 def _tp_fix_train_sampler(sampler, args, dp_size, dp_rank):
     """Make a Trainer train sampler identical on the tp ranks of one data parallel replica."""
     from transformers import trainer_pt_utils
+
+    if (
+        type(sampler).__name__ == "RepeatSampler"
+        and type(sampler).__module__.startswith("trl.")
+        and not hasattr(sampler, "set_epoch")
+        and getattr(sampler, "shuffle", False)
+        and getattr(sampler, "seed", None) is not None
+        and isinstance(getattr(sampler, "generator", None), torch.Generator)
+    ):
+        sampler._unsloth_epoch_state = (0, torch.Generator().manual_seed(sampler.seed).get_state())
+        # Not a public set_epoch: accelerate would then skip the dataset's own; _tp_forward_set_epoch delivers it.
+        sampler._unsloth_tp_set_epoch = functools.partial(_tp_repeat_sampler_set_epoch, sampler)
 
     rebalance = getattr(trainer_pt_utils, "BatchRebalanceSampler", None)
     if rebalance is not None and type(sampler) is rebalance:
@@ -8451,26 +8567,178 @@ def _tp_length_grouped_sampler_class(base):
 def _tp_forward_set_epoch(data_loader):
     """BatchSamplerShard has no set_epoch, so on resume the inner sampler would replay epoch 0: forward it."""
     shard = getattr(data_loader, "batch_sampler", None)
+    if shard is None or hasattr(shard, "set_epoch"):
+        return
     inner = getattr(shard, "batch_sampler", None)
-    if shard is None or inner is None or hasattr(shard, "set_epoch"):
+    if inner is None:
+        # dp 1: on resume a SkipBatchSampler hides the RepeatSampler from accelerate < 1.7; hook the batch sampler.
+        hook = getattr(getattr(shard, "sampler", None), "_unsloth_tp_set_epoch", None)
+        if callable(hook):
+            _tp_install_batch_set_epoch(shard, hook, through_skip = True)
         return
     from transformers import trainer_pt_utils
 
     rebalance = getattr(trainer_pt_utils, "BatchRebalanceSampler", None)
-    targets = [
-        x
-        for x in (inner, getattr(inner, "sampler", None))
-        if getattr(type(x), "_unsloth_tp_epoch_seeded", False)
-        or (rebalance is not None and type(x) is rebalance)
-    ]
+    targets, monotone = [], True
+    for x in (inner, getattr(inner, "sampler", None)):
+        if getattr(type(x), "_unsloth_tp_epoch_seeded", False) or (
+            rebalance is not None and type(x) is rebalance
+        ):
+            targets.append(x.set_epoch)
+            monotone = False
+        elif callable(getattr(x, "_unsloth_tp_set_epoch", None)):
+            targets.append(x._unsloth_tp_set_epoch)
     if not targets:
         return
 
     def set_epoch(epoch):
         for target in targets:
-            target.set_epoch(epoch)
+            target(epoch)
 
-    shard.set_epoch = set_epoch
+    # Only monotone hooks go through the skip loader: accelerate < 1.15 sends it set_epoch(0) after the real epoch.
+    _tp_install_batch_set_epoch(shard, set_epoch, through_skip = monotone)
+
+
+def _tp_install_batch_set_epoch(batch_sampler, set_epoch, through_skip):
+    batch_sampler.set_epoch = set_epoch
+    if not through_skip:
+        return
+    batch_sampler._unsloth_tp_set_epoch_forward = True
+    try:
+        from accelerate.data_loader import SkipBatchSampler
+    except Exception:
+        return
+    if hasattr(SkipBatchSampler, "set_epoch"):
+        return
+
+    # Transformers 5.0-5.16 call set_epoch only on the skipped loader: forward to the marked batch samplers only.
+    def _unsloth_skip_set_epoch(self, epoch):
+        inner = getattr(self, "batch_sampler", None)
+        if getattr(inner, "_unsloth_tp_set_epoch_forward", False):
+            inner.set_epoch(epoch)
+
+    SkipBatchSampler.set_epoch = _unsloth_skip_set_epoch
+
+
+def _tp_rollout_copies(data_size, data_rank):
+    import torch.distributed as dist
+
+    if not dist.is_initialized():
+        return 1
+    world = dist.get_world_size()
+    ranks = [None] * world
+    dist.all_gather_object(ranks, data_rank)
+    copies = world // data_size if data_size and world % data_size == 0 else 1
+    return copies if ranks == [r // copies for r in range(world)] else 1
+
+
+def _tp_grpo_repeat_sampler(trainer, sampler, dp_size):
+    """Resize TRL's GRPO / RLOO RepeatSampler, which counts each tp rank as a data rank (context parallel keeps its block)."""
+    args = trainer.args
+    num_generations = getattr(args, "num_generations", None)
+    steps = getattr(args, "steps_per_generation", None)
+    # Group-advantage trainers only (Unsloth's generated subclasses included): SDFT shares the sampler, not the group mean.
+    if (
+        not any(
+            c.__name__ == "RepeatSampler" and c.__module__.startswith("trl.")
+            for c in type(sampler).__mro__
+        )
+        or not any(
+            c.__name__.endswith(("GRPOTrainer", "RLOOTrainer")) for c in type(trainer).__mro__
+        )
+        or not num_generations
+        or not steps
+        or getattr(trainer, "use_vllm", False)
+        or getattr(trainer, "rollout_func", None) is not None
+        or getattr(sampler, "mini_repeat_count", None) != num_generations
+        or sampler.batch_size * num_generations != getattr(args, "generation_batch_size", None)
+        or _env_data_layout() is not None
+    ):
+        return sampler
+    rows = (getattr(trainer, "_train_batch_size", None) or args.per_device_train_batch_size) * steps
+    # split_batches deals each batch over the dp replicas instead of one whole batch per replica.
+    split = dp_size > 1 and bool(getattr(trainer.accelerator, "split_batches", False))
+    local = rows // dp_size if split else rows
+    if local % num_generations or (split and rows % dp_size):
+        # The group mean would pair a completion with its own tp copy or another prompt's rows.
+        raise ValueError(
+            f"Unsloth: tensor parallel ranks share their completions, so each rank's local generation batch "
+            f"(per_device_train_batch_size * steps_per_generation{' / dp' if split else ''} = {rows}"
+            f"{f' / {dp_size}' if split else ''}) must be a multiple of num_generations ({num_generations}). Raise "
+            "gradient_accumulation_steps / steps_per_generation or per_device_train_batch_size."
+        )
+    sampler.batch_size = local * dp_size // num_generations
+    return sampler
+
+
+def _tp_grpo_eval_batch(trainer, dp_size):
+    """TRL checks eval batches against world size, but tp peers share rows: each rank's batch must hold whole groups."""
+    args = trainer.args
+    if (
+        getattr(trainer, "_get_eval_sampler", None) is None
+        or not any(
+            c.__name__.endswith(("GRPOTrainer", "RLOOTrainer")) for c in type(trainer).__mro__
+        )
+        or getattr(trainer, "use_vllm", False)
+        or getattr(trainer, "rollout_func", None) is not None
+        or _env_data_layout() is not None
+    ):
+        return
+    generations = getattr(args, "num_generations_eval", None) or getattr(
+        args, "num_generations", None
+    )
+    if not generations:
+        return
+    # split_batches deals each eval batch over the dp replicas.
+    split = dp_size > 1 and bool(getattr(trainer.accelerator, "split_batches", False))
+    group = generations * dp_size if split else generations
+    # transformers 4.x loads the deprecated per_gpu_eval_batch_size over per_device_eval_batch_size.
+    field = (
+        "per_gpu_eval_batch_size"
+        if getattr(args, "per_gpu_eval_batch_size", None)
+        else "per_device_eval_batch_size"
+    )
+    if getattr(args, field) % group == 0:
+        return
+    # Trainer shrank a requested eval batch to the train batch; round up to whole groups if within the request.
+    requested = (
+        trainer.__dict__.get("_unsloth_eval_batch_before_shrink")
+        if field == "per_device_eval_batch_size"
+        else None
+    )
+    whole = -(-getattr(args, field) // group) * group
+    if requested and whole <= requested:
+        setattr(args, field, whole)
+        return
+
+    def message():
+        size = getattr(args, field)
+        shrunk = f", shrunk from the requested {requested}" if requested else ""
+        return (
+            f"Unsloth: tensor parallel ranks share their completions, so {field} ({size}{shrunk}) "
+            f"must be a multiple of {group} (num_generations_eval or num_generations"
+            f"{' * dp under split_batches' if split else ''}) to keep whole prompt groups on each rank."
+        )
+
+    strategy = getattr(args, "eval_strategy", "no")
+    if (
+        getattr(trainer, "eval_dataset", None) is not None
+        and getattr(strategy, "value", strategy) != "no"
+    ):
+        raise ValueError(message())
+    get_sampler = trainer._get_eval_sampler
+
+    @functools.wraps(get_sampler)
+    def _get_eval_sampler(*args_, **kwargs):
+        sampler = get_sampler(*args_, **kwargs)
+        if getattr(args, field) % group and any(
+            c.__name__ == "RepeatSampler" and c.__module__.startswith("trl.")
+            for c in type(sampler).__mro__
+        ):
+            raise ValueError(message())
+        return sampler
+
+    trainer.__dict__["_get_eval_sampler"] = _get_eval_sampler
 
 
 def _tp_train_sampler(trainer, dp_size, dp_rank):
@@ -8480,7 +8748,8 @@ def _tp_train_sampler(trainer, dp_size, dp_rank):
 
     @functools.wraps(get_sampler)
     def _get_train_sampler(*args, **kwargs):
-        return _tp_fix_train_sampler(get_sampler(*args, **kwargs), trainer.args, dp_size, dp_rank)
+        sampler = _tp_grpo_repeat_sampler(trainer, get_sampler(*args, **kwargs), dp_size)
+        return _tp_fix_train_sampler(sampler, trainer.args, dp_size, dp_rank)
 
     trainer.__dict__["_get_train_sampler"] = _get_train_sampler
 
@@ -8526,9 +8795,12 @@ def tp_trainer_setup(
     cp_data = _env_data_layout()
     data_size, data_rank = cp_data or (dp_size, dp_rank)
     trainer.accelerator.__dict__[_TP_DATA] = (data_size, data_rank)
+    if not pipeline and cp_data is None:
+        trainer.accelerator.__dict__[_TP_ROLLOUT_COPIES] = _tp_rollout_copies(data_size, data_rank)
     if not pipeline:  # pp_env gathers over its own dp group (pp_env._dp_gather)
         trainer.accelerator.__dict__[_TP_GATHER] = dp_mesh
     _tp_train_sampler(trainer, data_size, data_rank)
+    _tp_grpo_eval_batch(trainer, data_size)
     trainer.__dict__["_unsloth_tensor_parallel"] = (
         True  # the generated TRL trainers skip for_inference()
     )
@@ -8878,13 +9150,22 @@ def _load_optimizer_local_state(optimizer, saved):
     # A bitsandbytes Adam checkpoint resumed by torch Adam / AdamW (Studio steps sharded full finetunes with torch
     # AdamW): its moments become exp_avg / exp_avg_sq, 8-bit codes dequantized on this rank's shard.
     to_torch_adam = isinstance(inner, (torch.optim.Adam, torch.optim.AdamW))
+    saved_eps = {i: g.get("eps", 1e-8) for g in param_groups for i in g["params"]}
     state, converted_any = {}, False
     for index, entry in saved["state"].items():
         p = param_of[index]
         origin = {}
         from .portable_resume import _BNB_WRAPPED, _TORCH_ADAM_KEYS, _normalize_entry
 
-        if to_torch_adam and ("state1" in entry or _BNB_WRAPPED in entry):
+        if to_torch_adam and "m_codes" in entry and "v_codes" in entry:
+            # AdamW4bit keeps a plain param's packed 4-bit codes (DTensor params export dense moments): decode
+            # with the saved eps, which the 4-bit first moment depends on.
+            from ..optimizers.cpu_offload_step import float_moments
+
+            local = p._local_tensor if _is_dtensor(p) else p
+            origin = {"exp_avg": "m_codes", "exp_avg_sq": "v_codes"}
+            entry = float_moments(entry, local.shape, saved_eps[index])
+        elif to_torch_adam and ("state1" in entry or _BNB_WRAPPED in entry):
             converted = _normalize_entry(entry)
             if converted is None:
                 raise RuntimeError(
@@ -8918,6 +9199,14 @@ def _load_optimizer_local_state(optimizer, saved):
         # bitsandbytes' group keys (optim_bits, ...) out, torch AdamW's (foreach, fused, ...) in.
         param_groups = [dict(group) for group in param_groups]
         _align_param_group_keys(inner, {"param_groups": param_groups})
+        # An amsgrad receiver skips its state init for a non-empty entry: seed the running max with the decoded
+        # second moment (the saved optimizer kept no history of it).
+        for group in param_groups:
+            if group.get("amsgrad"):
+                for i in group["params"]:
+                    entry = state.get(i, {})
+                    if "exp_avg_sq" in entry and "max_exp_avg_sq" not in entry:
+                        entry["max_exp_avg_sq"] = entry["exp_avg_sq"].clone()
     loaded = {"state": state, "param_groups": param_groups}
     if host:
         # The class method: the instance's load_state_dict is the offloader's override.
@@ -9121,6 +9410,8 @@ def _dp_gather_rows(t, size, group):
     """Concatenate all ranks' rows on dim 0; gather into the result when supported, else list + cat (2x memory)."""
     import torch.distributed as dist
 
+    # Gathered values are metrics, never differentiated; all_gather_into_tensor raises on inputs that require grad.
+    t = t.detach()
     t = t.reshape(1) if t.ndim == 0 else t.contiguous()
     # all_gather_into_tensor warns FutureWarning on torch >= 2.14 (renamed all_gather_single).
     gather_into = getattr(dist, "all_gather_single", None) or getattr(
