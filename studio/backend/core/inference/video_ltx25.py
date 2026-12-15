@@ -2428,7 +2428,7 @@ def _render(
 
     import torch
 
-    from .video_ltx2 import ltx23_verbatim_sigmas
+    from .video_ltx2 import ltx2_audio_timing, ltx23_verbatim_sigmas
 
     # Batched clips (video_batch): one start frame per row, the first one the job's own.
     images = list(image) if isinstance(image, (list, tuple)) else None
@@ -2530,6 +2530,11 @@ def _render(
         scheduler.keep_tokens = (per_frame, per_frame * latent_frames)
 
     frames = int(kwargs.get("num_frames") or 121)
+
+    def _call(params: dict[str, Any]) -> Any:
+        with ltx2_audio_timing(runner, params, call_params):
+            return runner(**params)
+
     if dev:
         call = dict(base, width = width, height = height, num_inference_steps = steps)
         call.update(_conditions(1.0))
@@ -2549,7 +2554,7 @@ def _render(
             decision = fused_decision if isinstance(fused_decision, dict) else None,
             separate = (functools.partial(stg_prefix_reuse, speed_mode = speed_mode),),
         ):
-            return runner(**call)
+            return _call(call)
 
     distilled_sigmas = steps == len(LTX25_STAGE1_SIGMAS)
     guidance_off = _guidance_off(call_params)
@@ -2565,7 +2570,7 @@ def _render(
             call["callback_on_step_end"] = cb
         _keep(width, height, frames)
         with ltx23_verbatim_sigmas(pipe):
-            return runner(**call)
+            return _call(call)
 
     if upsampler is None:
         raise RuntimeError(
@@ -2596,7 +2601,7 @@ def _render(
         # The connectors and the upsampler run before the DiT is needed again.
         companions = (getattr(pipe, "connectors", None), upsampler)
         with ltx23_verbatim_sigmas(pipe), hold_denoiser_between_calls(pipe, runner, companions):
-            video_latents, audio_latents = runner(**stage1)
+            video_latents, audio_latents = _call(stage1)
         if cancel is not None and cancel.is_set():
             from .video_families import VIDEO_CANCELLED_MSG
             raise RuntimeError(VIDEO_CANCELLED_MSG)
@@ -2646,4 +2651,4 @@ def _render(
             stage2["callback_on_step_end"] = cb
         _keep(half_w * 2, half_h * 2, frames)
         with ltx23_verbatim_sigmas(pipe):
-            return runner(**stage2)
+            return _call(stage2)

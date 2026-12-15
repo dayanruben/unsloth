@@ -321,6 +321,25 @@ import {
 import { selectCodeToolNames } from "./code-tool-placement";
 import { skillToolNames } from "./skill-tools";
 import { useSkillsSwitchStore } from "../stores/skills-switch-store";
+import {
+  useCreateImagePickerStore,
+  useCreateImageStore,
+} from "../stores/create-image-store";
+import {
+  createImageGeneratorForTurn,
+  createImageModelReady,
+  localCreateImageSwapAllowed,
+} from "../create-image-ready";
+import {
+  ensureUnslothToolsServer,
+  withCreateImageToolChoice,
+  withLocalCreateImage,
+} from "../create-image-mode";
+import {
+  createMcpServer,
+  listMcpServers,
+  updateMcpServer,
+} from "./mcp-servers-api";
 import { useGlobalSystemPromptStore } from "../stores/global-system-prompt-store";
 import { ragScopeContextLength } from "./rag-context-length";
 import {
@@ -5568,7 +5587,7 @@ export function createOpenAIStreamAdapter(
         supportsTools,
         toolsEnabled,
         imageToolsEnabled,
-        mcpEnabledForChat,
+        mcpEnabledForChat: mcpPillOn,
         confirmToolCalls,
         bypassPermissions,
         permissionMode,
@@ -5628,6 +5647,40 @@ export function createOpenAIStreamAdapter(
       const supportsStudioToolsForThisTurn = isExternalRequest
         ? externalUsesStudioTools
         : supportsTools;
+      let createImageServerId: string | null = null;
+      let createImageGenerator: string | null = null;
+      const createImageOn =
+        useCreateImageStore.getState().enabled && supportsStudioToolsForThisTurn;
+      if (createImageOn && !isExternalRequest && localCreateImageSwapAllowed()) {
+        createImageGenerator = await createImageGeneratorForTurn();
+        if (!createImageGenerator) {
+          toast.error("Select and load an image model to create an image");
+          useCreateImagePickerStore.getState().setOpen(true);
+          clearSelectedImageEditReference();
+          throw new Error("Create image needs an image model. Select and load one first.");
+        }
+      } else if (createImageOn) {
+        if ((await createImageModelReady()) === false) {
+          toast.error("Select and load an image model to create an image");
+          useCreateImagePickerStore.getState().setOpen(true);
+          clearSelectedImageEditReference();
+          throw new Error("Create image needs an image model. Select and load one first.");
+        }
+        try {
+          createImageServerId = await ensureUnslothToolsServer({
+            list: () => listMcpServers(),
+            create: (payload) => createMcpServer(payload),
+            enable: (id) => updateMcpServer(id, { isEnabled: true }),
+          });
+        } catch (error) {
+          toast.error("Couldn't turn on the built-in MCP server for Create image", {
+            description: error instanceof Error ? error.message : String(error),
+          });
+          clearSelectedImageEditReference();
+          throw error;
+        }
+      }
+      const mcpEnabledForChat = mcpPillOn || createImageServerId !== null;
       const selectedModelSummary = runtime.models.find(
         (model) => model.id === params.checkpoint,
       );
@@ -5650,13 +5703,17 @@ export function createOpenAIStreamAdapter(
       const imageGenerationEnabledForThisTurn =
         imageToolsEnabled && hostedImageGenerationForThisTurn;
       // Otherwise the Images pill renders on the image or video model loaded in Unsloth.
-      const localMediaTools = localMediaToolsForTurn({
+      const pillMediaTools = localMediaToolsForTurn({
         imageToolsEnabled,
         supportsBuiltinImageGeneration: hostedImageGenerationForThisTurn,
         supportsTools: supportsStudioToolsForThisTurn,
         localImageModelReady: runtime.localImageModelReady,
         localVideoModelReady: runtime.localVideoModelReady,
       });
+      const localMediaTools =
+        createImageGenerator && !pillMediaTools.includes("generate_image")
+          ? [...pillMediaTools, "generate_image"]
+          : pillMediaTools;
       // Per-model Search/Code allowances live in providerSupportsBuiltin*; this flag only signals image-mode.
       const geminiImageModeForThisTurn =
         isGeminiApiProviderType(externalProvider?.providerType) &&
@@ -7719,6 +7776,11 @@ export function createOpenAIStreamAdapter(
                 retriedWithRefreshedKey,
               );
               if (mcpImage) requestPayload = { ...requestPayload, mcp_image: mcpImage };
+              if (createImageServerId) {
+                requestPayload = withCreateImageToolChoice(requestPayload, createImageServerId);
+              } else if (createImageGenerator) {
+                requestPayload = withLocalCreateImage(requestPayload, createImageGenerator);
+              }
               // Stops a reply that runs on into another speaker's line. No tool nudge either, even when
               // --enable-tools forces tools on: in character a reply says "I'll" all the time.
               if (characterRun && !characterRun.assistant) {

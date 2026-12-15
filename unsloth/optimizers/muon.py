@@ -1363,6 +1363,27 @@ def fused_blocks_for(model):
     return blocks
 
 
+def gdn_blocks_for(model):
+    """Q / K / V row blocks of GatedDeltaNet in_proj_qkv (Qwen3.5, Qwen3.5-MoE, Qwen4Exp).
+
+    The layout is [key_dim | key_dim | value_dim] rows with Z in its own in_proj_z. Qwen3-Next interleaves
+    q / k / v / z per key head in in_proj_qkvz, so it has no in_proj_qkv and is skipped. Kept out of
+    fused_blocks_for: default_momentum_8bit reads that map, and every linear attention layer of these
+    models would then turn the single-GPU 8-bit default off for the whole run.
+    """
+    blocks = {}
+    for module in model.modules():
+        if not type(module).__name__.endswith("GatedDeltaNet") or not hasattr(module, "in_proj_z"):
+            continue
+        weight = _weight_of(module, "in_proj_qkv")
+        if weight is None or not weight.requires_grad or weight.ndim != 2:
+            continue
+        k, v = getattr(module, "key_dim", None), getattr(module, "value_dim", None)
+        if type(k) is int and type(v) is int and min(k, v) > 0 and 2 * k + v == weight.shape[0]:
+            blocks[id(weight)] = (0, _row_blocks((k, k, v)))
+    return blocks
+
+
 def _block_views(t, spec):
     axis, slices = spec
     index = [slice(None)] * t.ndim
@@ -1665,14 +1686,24 @@ class UnslothMuon(torch.optim.Optimizer):
                 if (
                     id(p) in muon_ids
                     and torch.is_tensor(value)
-                    and not _is_dtensor(value)
                     and value.dtype == torch.float32
                     and torch.is_tensor(loaded)
                     and loaded.dtype != torch.float32
                     and value.shape == loaded.shape
                     and _q8_eligible(p, floor, sr)
                 ):
-                    state["momentum_buffer"] = value.to(loaded.device, copy = True)
+                    if _is_dtensor(value) and _is_dtensor(loaded):
+                        v_local, l_local = _local_of(value), _local_of(loaded)
+                        if v_local.shape == l_local.shape:
+                            state["momentum_buffer"] = _dtensor_from_local(
+                                v_local.to(l_local.device, copy = True),
+                                loaded.device_mesh,
+                                loaded.placements,
+                                loaded.shape,
+                                loaded.stride(),
+                            )
+                    elif not _is_dtensor(value) and not _is_dtensor(loaded):
+                        state["momentum_buffer"] = value.to(loaded.device, copy = True)
         for i, p in zip(saved_ids, params):
             saved, state = state_dict["state"].get(i, {}), self.state.get(p, {})
             for key in _Q8_KEYS:
@@ -4056,7 +4087,8 @@ def get_muon_cls_and_kwargs(args, model):
         "adamw_eps": args.adam_epsilon,
         "adamw_param_ids": adamw_param_ids_for(model),
         "require_muon": True,
-        "fused_blocks": fused_blocks_for(model),
+        # 8-bit momentum buckets skip the split, so GDN QKV is split on float32 momentum only.
+        "fused_blocks": {**fused_blocks_for(model), **gdn_blocks_for(model)},
     }
     kwargs.update(_parse_optim_args(getattr(args, "optim_args", None)))
     if "momentum_8bit" not in kwargs and default_momentum_8bit(args, model):
