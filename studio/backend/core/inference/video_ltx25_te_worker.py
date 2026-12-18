@@ -782,6 +782,100 @@ def _to_device(tensor: Any, device: Any) -> Any:
     return tensor.to(device, copy = True, non_blocking = pinned)
 
 
+# ROCm's direct copy from file-backed pages stalls on a short host, so mapped weights bounce through a small buffer.
+ROCM_BOUNCE_ENV = "UNSLOTH_LTX25_TE_ROCM_BOUNCE"
+_BOUNCE_BYTES = 64 << 20
+_BOUNCE = {"on": False}
+_BOUNCED = {"bytes": 0}
+
+
+def _bounce_for_encode(model: Any, device: Any) -> bool:
+    if not _rocm_bounce_wanted(device):
+        return False
+    if (os.environ.get(ROCM_BOUNCE_ENV) or "").strip().lower() in (
+        "1",
+        "on",
+        "true",
+        "yes",
+        "force",
+    ):
+        return True
+    try:
+        # Mapped tensors count (unlike _owned_tensors); MemAvailable counts cached file pages as free, so two copies.
+        return not _host_fits(_onload_host_tensors(model), copies = 2, floor_only = True)
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _onload_host_tensors(model: Any) -> list:
+    from core.inference.diffusion_te_embed_host import is_host_embedding
+
+    seen: set = set()
+    out: list = []
+    for module in model.modules():
+        if is_host_embedding(module):
+            continue
+        for tensor in (*module._parameters.values(), *module._buffers.values()):
+            if tensor is None or tensor.device.type != "cpu" or id(tensor) in seen:
+                continue
+            seen.add(id(tensor))
+            out.append(tensor)
+    return out
+
+
+def _rocm_bounce_wanted(device: Any) -> bool:
+    if (os.environ.get(ROCM_BOUNCE_ENV) or "").strip().lower() in ("0", "off", "false", "no"):
+        return False
+    if not sys.platform.startswith("linux") or str(device).split(":", 1)[0] != "cuda":
+        return False
+    try:
+        import torch
+
+        from .rocm_bf16 import is_rocm_torch
+        return is_rocm_torch(torch)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _file_backed_spans(maps_path: str = "/proc/self/maps") -> list:
+    spans = []
+    try:
+        with open(maps_path, "r", encoding = "utf-8", errors = "replace") as fh:
+            for line in fh:
+                fields = line.split(None, 5)
+                if len(fields) < 6 or fields[4] == "0" or not fields[5].strip().startswith("/"):
+                    continue
+                lo, _, hi = fields[0].partition("-")
+                spans.append((int(lo, 16), int(hi, 16)))
+    except (OSError, ValueError):
+        return []
+    spans.sort()
+    return spans
+
+
+def _in_spans(spans: list, address: int) -> bool:
+    import bisect
+    i = bisect.bisect_right(spans, (address, float("inf"))) - 1
+    return i >= 0 and spans[i][0] <= address < spans[i][1]
+
+
+def _bounced_to_device(tensor: Any, device: Any, bounce: Any) -> Any:
+    import torch
+
+    out = torch.empty_like(tensor, device = device)
+    src = tensor.reshape(-1).view(torch.uint8)
+    dst = out.reshape(-1).view(torch.uint8)
+    step = bounce.numel()
+    for start in range(0, src.numel(), step):
+        part = src[start : start + step]
+        stage = bounce[: part.numel()]
+        stage.copy_(part)
+        # Pageable source: the copy returns once the card has the bytes, so the buffer is reusable.
+        dst[start : start + part.numel()].copy_(stage)
+    _BOUNCED["bytes"] += src.numel()
+    return out
+
+
 def _onloads_whole(model: Any) -> bool:
     import torch
     try:
@@ -848,6 +942,7 @@ def _pin_host_copy(model: Any, config: dict) -> int:
 
 # ``0``: own the host copy only when all of it fits above the floor (a short host then rereads the file every prompt).
 OWN_PARTIAL_ENV = "UNSLOTH_LTX25_TE_OWN_PARTIAL"
+ROCM_OWN_HOST_ENV = "UNSLOTH_LTX25_TE_ROCM_OWN_HOST"
 # A smaller remainder above the floor is not worth a pass over the weights.
 _OWN_PARTIAL_MIN_BYTES = 256 << 20
 # On the model: data_ptr -> bytes of each host tensor this process owns (a clone made here).
@@ -861,6 +956,100 @@ def _own_partial_enabled() -> bool:
         "false",
         "no",
     )
+
+
+def _rocm_own_host_forced() -> bool:
+    return (os.environ.get(ROCM_OWN_HOST_ENV) or "").strip().lower() in (
+        "1",
+        "on",
+        "true",
+        "yes",
+        "force",
+    )
+
+
+def _keep_shared_mappings() -> bool:
+    if _rocm_own_host_forced():
+        return False
+    try:
+        from core.inference.rocm_shared_mapping import shared_mapping_wanted
+        return bool(shared_mapping_wanted())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _shared_file_maps(maps_path: str = "/proc/self/maps") -> list[tuple[int, int]]:
+    raw: list[tuple[int, int, int, str, int]] = []
+    try:
+        with open(maps_path, "r", encoding = "utf-8", errors = "replace", newline = "\n") as fh:
+            for line in fh:
+                fields = line.split(None, 5)
+                if len(fields) < 6:
+                    continue
+                perms, path = fields[1], fields[5].rstrip("\n")
+                if (
+                    len(perms) < 4
+                    or perms[3] != "s"
+                    or not path.startswith("/")
+                    or fields[4] == "0"
+                    or path.endswith(" (deleted)")
+                ):
+                    continue
+                lo, _, hi = fields[0].partition("-")
+                raw.append((int(lo, 16), int(hi, 16), int(fields[2], 16), path, int(fields[4])))
+    except (OSError, ValueError):
+        return []
+    if not raw:
+        return []
+    raw.sort()
+    merged: list[list[Any]] = [list(raw[0])]
+    for lo, hi, offset, path, inode in raw[1:]:
+        prev = merged[-1]
+        if (
+            prev[1] == lo
+            and prev[3] == path
+            and prev[4] == inode
+            and prev[2] + (prev[1] - prev[0]) == offset
+        ):
+            prev[1] = hi
+        else:
+            merged.append([lo, hi, offset, path, inode])
+    return [(int(entry[0]), int(entry[1])) for entry in merged]
+
+
+def _in_shared_file_map(tensor: Any, shared_maps: list[tuple[int, int]]) -> bool:
+    if not shared_maps:
+        return False
+    try:
+        import bisect
+
+        from core.inference.rocm_shared_mapping import _plain, _span_bytes
+
+        data = _plain(tensor)
+        if data.device.type != "cpu":
+            return False
+        span = _span_bytes(data)
+        if span <= 0:
+            return False
+        start = int(data.data_ptr())
+        end = start + span
+        idx = bisect.bisect_right(shared_maps, (start, float("inf"))) - 1
+        return idx >= 0 and shared_maps[idx][0] <= start and end <= shared_maps[idx][1]
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _shared_bytes(model: Any) -> int:
+    shared_maps = _shared_file_maps()
+    seen: set = set()
+    total = 0
+    for tensor in list(model.parameters()) + list(model.buffers()):
+        if tensor.device.type != "cpu" or id(tensor) in seen:
+            continue
+        seen.add(id(tensor))
+        if _in_shared_file_map(tensor, shared_maps):
+            total += int(tensor.numel()) * int(tensor.element_size())
+    return total
 
 
 def _owned_map(model: Any) -> dict:
@@ -887,6 +1076,7 @@ def _own_host_copy(model: Any) -> bool:
     pending = [t for t in _owned_tensors(model) if t.data_ptr() not in owned]
     if not pending:
         return True
+    pending_ids = {id(t) for t in pending}
     budget: Optional[int] = None
     if not _host_fits(pending, copies = 1, floor_only = True, widened_bytes = widened):
         # A short host keeps the mapping rather than risk the OOM killer; what fits above the floor is owned.
@@ -909,7 +1099,7 @@ def _own_host_copy(model: Any) -> bool:
                             if not isinstance(tensor, torch.nn.Parameter):
                                 table[key] = done[id(tensor)]
                             continue
-                        if tensor.data_ptr() in owned:
+                        if id(tensor) not in pending_ids or tensor.data_ptr() in owned:
                             continue
                         size = int(tensor.numel()) * int(tensor.element_size())
                         if budget is not None and spent + size > budget:
@@ -930,9 +1120,9 @@ def _own_host_copy(model: Any) -> bool:
 
 
 def _owned_tensors(model: Any) -> list:
-    """Host tensors ``_own_host_copy`` copies; the file-mapped embedding table stays out, so it is not priced against host RAM."""
     from core.inference.diffusion_te_embed_host import is_host_embedding
 
+    shared_maps = _shared_file_maps() if _keep_shared_mappings() else []
     seen: set = set()
     out: list = []
     if not callable(getattr(model, "modules", None)):
@@ -948,6 +1138,8 @@ def _owned_tensors(model: Any) -> list:
             if tensor is None or tensor.device.type != "cpu" or id(tensor) in seen:
                 continue
             seen.add(id(tensor))
+            if shared_maps and _in_shared_file_map(tensor, shared_maps):
+                continue
             out.append(tensor)
     return out
 
@@ -1040,11 +1232,30 @@ class _Onload:
         self.moved: dict = {}
         # id(tensor) -> (host data_ptr, device copy); a moved host storage falls back to a plain copy.
         self.ready = ready or {}
+        self._spans: Optional[list] = None
+        self._bounce: Any = None
+
+    def _mapped_source(self, tensor: Any) -> bool:
+        if self._spans is None:
+            self._spans = _file_backed_spans() if _BOUNCE["on"] else []
+        if not self._spans:
+            return False
+        try:
+            if tensor.device.type != "cpu" or tensor.is_pinned() or not tensor.is_contiguous():
+                return False
+            return tensor.numel() > 0 and _in_spans(self._spans, int(tensor.data_ptr()))
+        except Exception:  # noqa: BLE001
+            return False
 
     def _copy(self, key: int, tensor: Any) -> Any:
         hit = self.ready.get(key)
         if hit is not None and hit[0] == tensor.data_ptr():
             return hit[1]
+        if self._mapped_source(tensor):
+            import torch
+            if self._bounce is None:
+                self._bounce = torch.empty(_BOUNCE_BYTES, dtype = torch.uint8)
+            return _bounced_to_device(tensor, self.device, self._bounce)
         return _to_device(tensor, self.device)
 
     def add(
@@ -1433,6 +1644,7 @@ def _encode_on(
 ) -> tuple[Any, Any, str]:
     """``rows``: each prompt is its own batch-1 forward under one onload; embeds and masks come back as lists."""
     resident = bool(config.get("resident"))
+    _BOUNCED["bytes"] = 0
     device, stream = _encode_plan(config, model, server_reserved_mib)
     tokenizer.padding_side = "left"
     if tokenizer.pad_token is None:
@@ -1506,6 +1718,7 @@ def _run_encode(model: Any, config: dict, inputs: Any, device: str, stream: Any)
 
     resident = bool(config.get("resident"))
     onloaded = not resident and device != "cpu" and stream is None
+    _BOUNCE["on"] = not resident and device != "cpu" and _bounce_for_encode(model, device)
     if not resident and device != "cpu" and _discrete_card(device):
         if "_embed_host_bytes" not in config and _onloads_whole(model):
             from core.inference.diffusion_te_embed_host import keep_on_host
@@ -1514,9 +1727,27 @@ def _run_encode(model: Any, config: dict, inputs: Any, device: str, stream: Any)
             config["_embed_host_bytes"] = keep_on_host(model)
         if config.get("_pin_host") and "_pinned_bytes" not in config:
             config["_pinned_bytes"] = _pin_host_copy(model, config)
-        if not config.get("_pinned_bytes") and not config.get("_owned_host"):
-            config["_owned_host"] = _own_host_copy(model)
-            config["_owned_host_bytes"] = _owned_bytes(model)
+        if (
+            not config.get("_pinned_bytes")
+            and not config.get("_owned_host")
+            and not config.get("_shared_host")
+        ):
+            owned_done = _own_host_copy(model)
+            owned_bytes = _owned_bytes(model)
+            config["_owned_host"] = bool(owned_done and owned_bytes > 0)
+            config["_owned_host_bytes"] = owned_bytes
+            if owned_done and owned_bytes == 0:
+                config["_shared_host"] = True
+            if not config.get("_shared_logged") and _keep_shared_mappings():
+                config["_shared_logged"] = True
+                shared = _shared_bytes(model)
+                if shared:
+                    print(
+                        f"video.ltx25_te: {shared >> 20} MiB of host weights stay on read-only shared "
+                        f"mappings, no anonymous copy ({owned_bytes >> 20} MiB owned)",
+                        file = sys.stderr,
+                        flush = True,
+                    )
     if config.get("_embed_host_bytes"):
         from core.inference.diffusion_te_embed_host import set_device
         set_device(model, device)
@@ -1894,6 +2125,7 @@ def run_text_encoder_worker(*, cmd_queue: Any, resp_queue: Any, config: dict) ->
                     "owned_host": bool(config.get("_owned_host")),
                     "owned_host_mib": int(config.get("_owned_host_bytes") or 0) >> 20,
                     "embed_host_mib": int(config.get("_embed_host_bytes") or 0) >> 20,
+                    "bounced_mib": int(_BOUNCED["bytes"]) >> 20,
                     **_memory_stats(config.get("device") or ""),
                 },
             )

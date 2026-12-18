@@ -677,8 +677,21 @@ def h3_video_frame_rgb(frame: Any, *, alignment: Optional[dict] = None) -> Any:
     from PIL import Image
 
     name = frame.format.name
+    color = {}
+    if (
+        name.startswith("yuv")
+        and frame.colorspace == 1  # AVCOL_SPC_BT709
+        and os.environ.get("UNSLOTH_H3_REF_VIDEO_BT709", "1") != "0"
+    ):
+        # Equal matrices skip sws_setColorspaceDetails (BT.601 result); DEFAULT forces the tagged inverse for RGB.
+        color = dict(
+            src_colorspace = "ITU709",
+            dst_colorspace = "DEFAULT",
+            src_color_range = "JPEG" if frame.color_range == 2 or name.startswith("yuvj") else "MPEG",
+            dst_color_range = "JPEG",
+        )
     if name in _H3_RGB24_FORMATS:
-        image = frame.to_image()
+        image = frame.to_image(**color)
         return image if image.mode == "RGB" else image.convert("RGB")
     source = frame
     if frame.width % 32:
@@ -714,7 +727,7 @@ def h3_video_frame_rgb(frame: Any, *, alignment: Optional[dict] = None) -> Any:
             graph, src, sink = cached
         src.push(frame)
         source = sink.pull()
-    rgb = source.to_ndarray(format = "gbrpf32le")[: frame.height, : frame.width]
+    rgb = source.to_ndarray(format = "gbrpf32le", **color)[: frame.height, : frame.width]
     return Image.fromarray(h3_float_rgb_to_uint8(np.asarray(rgb, dtype = np.float32)[..., :3]), "RGB")
 
 
@@ -993,14 +1006,8 @@ def _fit_h3_video_frame(
 
 
 def _h3_video_track(container: Any) -> int:
-    videos = container.streams.video
-    # "0": always decode the first video stream, not the one the container marks as default.
-    if len(videos) > 1 and os.environ.get("UNSLOTH_H3_DEFAULT_VIDEO_TRACK", "1") != "0":
-        for index, stream in enumerate(videos):
-            flags = getattr(stream, "disposition", 0) or 0
-            if getattr(flags, "value", flags) & 1:  # AV_DISPOSITION_DEFAULT
-                return index
-    return 0
+    from .video_frames import default_video_track
+    return default_video_track(container, "UNSLOTH_H3_DEFAULT_VIDEO_TRACK")
 
 
 def _decode_h3_video_without_trim(blob: bytes, av: Any) -> tuple[list, float, Optional[float]]:
@@ -1336,9 +1343,35 @@ def _decode_audio_stream(
     previous_end = None
     tick = max(1, math.ceil(float(stream.time_base or 0) * sample_rate)) if keep_gaps else 0
 
-    def _take(resampled: Any) -> bool:
+    aac_end = None
+    if (
+        trim is None
+        and untrimmed_duration_seconds is None
+        and os.environ.get("UNSLOTH_H3_AAC_TAIL", "1") != "0"
+        and stream.codec_context.name == "aac"
+        and "mp4" in container.format.name.split(",")
+        and stream.time_base is not None
+        and stream.time_base * sample_rate == 1
+        and stream.start_time is not None
+        and stream.duration is not None
+    ):
+        aac_end = stream.start_time + stream.duration
+
+    def _take(resampled: Any, source: Any = None) -> bool:
         nonlocal source_total, previous_end
         block = resampled.to_ndarray().reshape(-1, channels)
+        # PyAV 15 pads a short last AAC packet to a full frame; keep only its real duration.
+        if (
+            aac_end is not None
+            and source is not None
+            and source.pts is not None
+            and source.time_base == stream.time_base
+            and source.sample_rate == sample_rate
+            and source.samples == resampled.samples
+            and 0 < (getattr(source, "duration", None) or 0) < source.samples
+            and source.pts + source.duration == aac_end
+        ):
+            block = block[: source.duration]
         gap = 0
         if keep_gaps:
             timestamp = _frame_timestamp_seconds(resampled)
@@ -1370,7 +1403,7 @@ def _decode_audio_stream(
     stopped = False
     for frame in container.decode(stream):
         for resampled in resampler.resample(frame):
-            if _take(resampled):
+            if _take(resampled, frame):
                 stopped = True
                 break
         if stopped:

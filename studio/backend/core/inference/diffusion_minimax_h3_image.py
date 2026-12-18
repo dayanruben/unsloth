@@ -580,8 +580,11 @@ def install_pdd_head_bank(transformer: Any) -> bool:
         rows_w = torch.stack([w0] + offsets_w)
         rows_b = torch.stack([b0] + offsets_b)
         for k in range(1, len(heads)):
-            heads[k].weight.data.copy_(w0 + rows_w[k])
-            heads[k].bias.data.copy_(b0 + rows_b[k])
+            w = heads[k].weight
+            w.data = (w0 + rows_w[k]).to(device = w.device, dtype = w.dtype)
+            if heads[k].bias is not None:
+                b = heads[k].bias
+                b.data = (b0 + rows_b[k]).to(device = b.device, dtype = b.dtype)
     object.__setattr__(transformer, PDD_BANK_ATTR, (rows_w.cpu(), rows_b.cpu()))
     return True
 
@@ -6137,6 +6140,193 @@ def _log_te_mapped_share(encoder: Any) -> None:
     )
 
 
+TE_TAIL_DROP_ENV = "UNSLOTH_H3_IMAGE_TE_TAIL_DROP"
+# Headroom so the kept head fits the cache: an oversized head is evicted whole.
+TE_PAGE_KEEP_MARGIN_GB = 2.0
+
+
+def te_page_keep_bytes(plan: H3ImagePlan) -> Optional[int]:
+    if not plan.te_mapped or plan.host_gb is None or plan.host_need_gb is None:
+        return None
+    room = float(plan.host_gb) - float(plan.host_need_gb) - TE_PAGE_KEEP_MARGIN_GB
+    return max(0, int(room * 1e9))
+
+
+def _plain_cpu_leaves(module: Any) -> list:
+    from .diffusion_offload_prefetch import _plain_leaves
+
+    out = []
+    seen = set()
+    for tensor in list(module.parameters()) + list(module.buffers()):
+        if tensor is None:
+            continue
+        try:
+            leaves = _plain_leaves(tensor)
+        except Exception:  # noqa: BLE001
+            continue
+        for leaf in leaves:
+            try:
+                if leaf.device.type != "cpu" or not leaf.numel():
+                    continue
+                ptr = int(leaf.data_ptr())
+            except Exception:  # noqa: BLE001
+                continue
+            if ptr not in seen:
+                seen.add(ptr)
+                out.append(leaf)
+    return out
+
+
+def _module_host_bytes(module: Any) -> int:
+    return sum(int(t.numel()) * int(t.element_size()) for t in _plain_cpu_leaves(module))
+
+
+def _merge_spans(spans: list) -> list:
+    out: list = []
+    for lo, hi in sorted(spans):
+        if out and lo <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], hi))
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def _file_page_dropper() -> Optional[Callable[[Any], int]]:
+    """``drop(module)`` FADV_DONTNEEDs CPU tensors' file pages; clean mappings only (written pages would lose data)."""
+    if not sys.platform.startswith("linux") or not hasattr(os, "posix_fadvise"):
+        return None
+    import bisect
+    import ctypes
+    import ctypes.util
+    import mmap as _mmap
+
+    from .video_minimax_h3_te import _MADV_DONTNEED, _clean_file_mappings
+
+    mappings = _clean_file_mappings()
+    if not mappings:
+        return None
+    try:
+        libc = ctypes.CDLL(ctypes.util.find_library("c") or "libc.so.6", use_errno = True)
+        madvise = libc.madvise
+        madvise.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+        madvise.restype = ctypes.c_int
+    except (OSError, AttributeError):
+        return None
+    starts = [m[0] for m in mappings]
+    page = _mmap.PAGESIZE
+    # re-advise all spans dropped so far: a folio across two layers frees only once both are covered.
+    dropped: dict = {}
+
+    def drop(module: Any) -> int:
+        spans: dict = {}
+        for leaf in _plain_cpu_leaves(module):
+            ptr = int(leaf.data_ptr())
+            end = ptr + int(leaf.numel()) * int(leaf.element_size())
+            i = bisect.bisect_right(starts, ptr) - 1
+            if i < 0 or end > mappings[i][1]:
+                continue
+            spans.setdefault(i, []).append((ptr // page * page, -(-end // page) * page))
+        advised = 0
+        for i, ranges in spans.items():
+            start, _end, offset, path = mappings[i]
+            # unmap first: FADV_DONTNEED skips pages still mapped
+            fresh = [
+                (lo, hi)
+                for lo, hi in _merge_spans(ranges)
+                if madvise(lo, hi - lo, _MADV_DONTNEED) == 0
+            ]
+            if not fresh:
+                continue
+            merged = _merge_spans(dropped.get(i, []) + fresh)
+            dropped[i] = merged
+            try:
+                fd = os.open(path, os.O_RDONLY)
+            except OSError:
+                continue
+            try:
+                for lo, hi in merged:
+                    try:
+                        os.posix_fadvise(fd, offset + lo - start, hi - lo, os.POSIX_FADV_DONTNEED)
+                        advised += hi - lo
+                    except OSError:
+                        pass
+            finally:
+                os.close(fd)
+        return advised
+
+    return drop
+
+
+def install_te_page_drop(layers: Any, keep_bytes: Optional[int], sizes: Sequence[int]) -> int:
+    if keep_bytes is None or _env_off(TE_TAIL_DROP_ENV):
+        return 0
+    layers = list(layers)
+    head = 0
+    kept = 0
+    for size in sizes:
+        if kept + int(size) > keep_bytes:
+            break
+        kept += int(size)
+        head += 1
+    if head >= len(layers):
+        return 0
+    drop = _file_page_dropper()
+    if drop is None:
+        return 0
+
+    def _after(module: Any, _args: Any, _output: Any) -> None:
+        try:
+            drop(module)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("diffusion.minimax_h3_image: encoder page drop skipped: %r", exc)
+
+    for layer in layers[head:]:
+        layer.register_forward_hook(_after)
+    tail = sum(int(s) for s in list(sizes)[head:])
+    logger.info(
+        "diffusion.minimax_h3_image: encoder layers %d-%d (%.1f GB) leave the page cache after use; layers 0-%d "
+        "(%.1f GB) stay cached for the next prompt",
+        head,
+        len(layers) - 1,
+        tail / 1e9,
+        head - 1,
+        kept / 1e9,
+    )
+    return len(layers) - head
+
+
+H3_IMAGE_SHARED_UPLOAD_ENV = "UNSLOTH_H3_IMAGE_SHARED_UPLOAD"
+
+
+def _h3_image_shared_upload_enabled() -> bool:
+    return (os.environ.get(H3_IMAGE_SHARED_UPLOAD_ENV) or "").strip().lower() not in (
+        "0",
+        "off",
+        "false",
+        "no",
+    )
+
+
+def _share_h3_image_mapped_weights(
+    modules: Sequence[Any],
+    log: Any = None,
+    *,
+    label: str = "diffusion.h3_image",
+) -> tuple[int, int]:
+    """Share clean MAP_PRIVATE views before ROCm H2D copies; private-mapping copies turn pages anonymous."""
+    if not _h3_image_shared_upload_enabled():
+        return 0, 0
+    try:
+        from .rocm_shared_mapping import share_mapped_weights
+        return share_mapped_weights(
+            [m for m in modules if m is not None],
+            log if log is not None else logger,
+            label = label,
+        )
+    except Exception:  # noqa: BLE001 - the private views upload as before
+        return 0, 0
+
+
 def pin_room_bytes(plan: H3ImagePlan, pinned: Sequence[Any] = ()) -> Optional[int]:
     """Host bytes left for pins, net of ``pinned`` locks that did not replace counted host copies. None without a budget."""
     if plan.host_gb is None or plan.host_need_gb is None:
@@ -6402,6 +6592,7 @@ def _place_streamed_dit(
     pinned_already: Sequence[Any] = (),
 ) -> Any:
     """Placed before the encoder so the DiT blocks (streamed every step) get the pin budget first."""
+    _share_h3_image_mapped_weights([vae, transformer], logger, label = "diffusion.h3_image")
     vae.to(device)
     for name, child in transformer.named_children():
         if name != "transformer_blocks":
@@ -7183,6 +7374,7 @@ def _place_text_encoder(
             )
     except Exception as exc:  # noqa: BLE001
         logger.warning("diffusion.minimax_h3_image: patch_embed_linear skipped: %s", exc)
+    _share_h3_image_mapped_weights([encoder], logger, label = "diffusion.h3_image_te")
     if plan.placement == PLACE_RESIDENT:
         encoder.to(device)
     elif plan.placement in (PLACE_STREAM, PLACE_DIT_RESIDENT):
@@ -7205,6 +7397,8 @@ def _place_text_encoder(
                 lookup_on_host(child, device)
             else:
                 child.to(device)
+        keep = te_page_keep_bytes(plan) if per_prompt else None
+        sizes = [_module_host_bytes(layer) for layer in layers] if keep is not None else ()
         stream_list(
             pipe,
             encoder.model.language_model,
@@ -7218,6 +7412,9 @@ def _place_text_encoder(
             replaces_counted = pins_replace_counted(plan),
             later_host_bytes = te_later_host_bytes(plan) + max(0, int(dit_pin_bytes)),
         )
+        if keep is not None:
+            # after the streamer's hooks, so each tail layer is back on its host views
+            install_te_page_drop(layers, keep, sizes)
     return encoder
 
 
@@ -7624,6 +7821,7 @@ def load_minimax_h3_image_pipeline(
             pinned_already = [early_streamer],
             dit_pin_bytes = dit_restream_pin_bytes(transformer, plan, early_streamer),
         )
+    _share_h3_image_mapped_weights([vae, transformer], logger, label = "diffusion.h3_image")
     if plan.placement != PLACE_SEQUENTIAL:
         vae.to(device)
     if plan.placement in (PLACE_RESIDENT, PLACE_DIT_RESIDENT):

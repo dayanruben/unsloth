@@ -266,6 +266,21 @@ def prepare_ltx25_first_frame(
     """Scale the long edge to ``LTX25_FIRST_FRAME_LONG_EDGE`` before CRF; with a target canvas, centre-crop first if the codec would lose an edge or the cover exceeds ``LTX25_COVER_MAX_BYTES``."""
     from PIL import Image
 
+    # The preview applies an embedded profile; the encoder reads raw RGB: convert before resizing.
+    profile = image.info.get("icc_profile")
+    if profile and image.mode == "RGB" and os.environ.get("UNSLOTH_LTX25_START_ICC", "1") != "0":
+        import io
+        try:
+            from PIL import ImageCms
+        except ImportError:
+            pass  # Pillow without LittleCMS
+        else:
+            try:
+                image = ImageCms.profileToProfile(
+                    image, io.BytesIO(profile), ImageCms.createProfile("sRGB")
+                )
+            except (ImageCms.PyCMSError, OSError, TypeError, ValueError):
+                pass  # malformed or non-RGB profile: keep the pixels, as for an untagged image
     size = _ltx25_fit_size(*image.size)
     if width and height:
         cover = ltx25_cover_bytes(size, width, height)
@@ -1059,6 +1074,10 @@ _NEVER_PARKED = ("transformer", "transformer_2", "unconditional_transformer")
 _PARK_HOST_ATTR = "_unsloth_ltx25_park_host"
 # "0" lends only resident denoiser blocks (a short card then encodes on the CPU, as before).
 PARK_COMPANIONS_ENV = "UNSLOTH_LTX25_PARK_FOR_ENCODE"
+# ROCm, short host: free a parked companion's kept host copy after its restore, else it starves the streamed denoiser's
+# page cache through the render. "0" keeps the copy, "1" frees it on any host.
+PARK_RELEASE_ENV = "UNSLOTH_LTX25_PARK_RELEASE_HOST"
+_PARK_RELEASED = {"count": 0, "mib": 0}
 # "0" lends the denoiser's room once per prompt encode again, so a CFG request's two misses park and restore twice.
 ONE_LEASE_ENV = "UNSLOTH_LTX25_TE_ONE_LEASE"
 # "0" encodes a batched render's clips one worker request (one lease, one encoder onload) per clip again.
@@ -1165,6 +1184,47 @@ def _park_host_copy(module: Any, tensors: list) -> Optional[list]:
     return views
 
 
+def _streamed_host_bytes(pipe: Any) -> int:
+    """Host bytes of the denoisers' offload groups that stream (re-read from the host every step); 0 when none do."""
+    from .diffusion_offload_prefetch import module_prefetchers
+
+    total = 0
+    for name in _NEVER_PARKED:
+        module = getattr(pipe, name, None) or (getattr(pipe, "components", {}) or {}).get(name)
+        if module is None:
+            continue
+        for pf in module_prefetchers(module):
+            for group in getattr(pf, "groups", ()) or ():
+                if not getattr(group, "_unsloth_resident", False):
+                    total += int(getattr(pf, "nbytes", {}).get(id(group), 0))
+    return total
+
+
+def _park_release_wanted(pipe: Any, device: Any, kept_bytes: int) -> bool:
+    """Whether a parked companion's host copy is freed after its restore (see ``PARK_RELEASE_ENV``): on ROCm, when the
+    host cannot hold the copy beside the streamed denoiser's host bytes above the pin floor."""
+    raw = (os.environ.get(PARK_RELEASE_ENV) or "").strip().lower()
+    if raw in ("0", "off", "false", "no"):
+        return False
+    if raw in ("1", "on", "true", "yes", "force"):
+        return True
+    try:
+        import torch
+
+        from .diffusion_memory import _PIN_RESERVE_MIN_BYTES, _host_ram_capacity_mib
+        from .rocm_bf16 import is_rocm_torch
+
+        if torch.device(str(device)).type != "cuda" or not is_rocm_torch(torch):
+            return False
+        streamed = _streamed_host_bytes(pipe)
+        total = _host_ram_capacity_mib()
+        if streamed <= 0 or total is None:
+            return False
+        return (int(total) << 20) - int(kept_bytes) - streamed < _PIN_RESERVE_MIN_BYTES
+    except Exception:  # noqa: BLE001 -- keeping the copy is the old behaviour
+        return False
+
+
 def _park_for_encode(pipe: Any, device: Any, need_mib: int) -> Optional[Callable[[], None]]:
     """Park companions on their host copy, largest first, until ``need_mib`` is freed; returns the restore or None."""
     if (os.environ.get(PARK_COMPANIONS_ENV) or "").strip() == "0" or need_mib <= 0:
@@ -1172,6 +1232,7 @@ def _park_for_encode(pipe: Any, device: Any, need_mib: int) -> Optional[Callable
     import torch
 
     parked: list = []
+    modules: list = []
 
     def restore() -> None:
         while parked:
@@ -1181,6 +1242,28 @@ def _park_for_encode(pipe: Any, device: Any, need_mib: int) -> Optional[Callable
                     param.data = moved
                 else:
                     table[key] = moved
+        host = moved = None  # the last view would keep the slab alive
+        kept = []
+        for name, module in modules:
+            views = (module.__dict__.get(_PARK_HOST_ATTR) or ((), ()))[1]
+            kept.append((name, module, sum(v.numel() * v.element_size() for v in views)))
+        modules.clear()
+        nbytes = sum(n for _name, _m, n in kept)
+        if not nbytes or not _park_release_wanted(pipe, device, nbytes):
+            return
+        # pinned restores are queued: they must land before their host pages are freed
+        if torch.device(str(device)).type == "cuda":
+            torch.cuda.synchronize(torch.device(str(device)))
+        for name, module, n in kept:
+            module.__dict__.pop(_PARK_HOST_ATTR, None)
+            _PARK_RELEASED["count"] += 1
+            _PARK_RELEASED["mib"] += n >> 20
+            logger.info(
+                "video.ltx25_te: %s's host copy (%d MiB) freed after the encode: this host keeps its RAM for the "
+                "streamed denoiser",
+                name,
+                n >> 20,
+            )
 
     left = int(need_mib)
     try:
@@ -1205,6 +1288,7 @@ def _park_for_encode(pipe: Any, device: Any, need_mib: int) -> Optional[Callable
                 else:
                     table[key] = host
             parked.append(entries)
+            modules.append((name, module))
             del tensors
             left -= mib
             logger.info(
@@ -2482,6 +2566,70 @@ def reuse_connector_outputs(runner: Any):
                 del runner.encode_prompt
 
 
+UPSAMPLER_RESTORE_HOST_ENV = "UNSLOTH_LTX25_UPSAMPLER_RESTORE_HOST"
+
+
+def _upsampler_restore_host_enabled() -> bool:
+    return (os.environ.get(UPSAMPLER_RESTORE_HOST_ENV) or "").strip().lower() not in (
+        "0",
+        "off",
+        "false",
+        "no",
+    )
+
+
+def _upsampler_to_device(tensor: Any, device: Any) -> Any:
+    try:
+        pinned = tensor.device.type == "cpu" and tensor.is_pinned()
+    except Exception:  # noqa: BLE001
+        pinned = False
+    return tensor.to(device, copy = True, non_blocking = pinned)
+
+
+def _repoints_upsampler(module: Any) -> bool:
+    import torch
+    if not _upsampler_restore_host_enabled() or not isinstance(module, torch.nn.Module):
+        return False
+    try:
+        return all(type(sub)._apply is torch.nn.Module._apply for sub in module.modules())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+class _UpsamplerOnload:
+    """Onload a CPU upsampler by swapping table entries; restore repoints the original tensors, no copy back."""
+
+    def __init__(self, device: Any) -> None:
+        self.device = device
+        self.saved: list = []
+        self.moved: dict = {}
+
+    def add(self, module: Any) -> None:
+        import torch
+        for sub in module.modules():
+            for table, is_param in ((sub._parameters, True), (sub._buffers, False)):
+                for key, tensor in list(table.items()):
+                    if tensor is None:
+                        continue
+                    copied = self.moved.get(id(tensor))
+                    if copied is None:
+                        raw = _upsampler_to_device(tensor.data if is_param else tensor, self.device)
+                        copied = (
+                            torch.nn.Parameter(raw, requires_grad = tensor.requires_grad)
+                            if is_param
+                            else raw
+                        )
+                        self.moved[id(tensor)] = copied
+                    self.saved.append((table, key, tensor))
+                    table[key] = copied
+
+    def restore(self) -> None:
+        while self.saved:
+            table, key, original = self.saved.pop()
+            table[key] = original
+        self.moved.clear()
+
+
 def _render(
     pipe: Any,
     kwargs: dict[str, Any],
@@ -2683,8 +2831,19 @@ def _render(
             # Saved before the move: Module.to() swaps the parameter's storage in place, so param.device follows it.
             home = param.device
             moved = home != video_latents.device
+            onload = (
+                _UpsamplerOnload(video_latents.device)
+                if moved and home.type == "cpu" and _repoints_upsampler(upsampler)
+                else None
+            )
             try:
-                if moved:
+                if onload is not None:
+                    onload.add(upsampler)
+                    logger.info(
+                        "video.ltx25: latent upsampler onloaded to %s, host weights kept (no copy back)",
+                        video_latents.device,
+                    )
+                elif moved:
                     # Inside the try: Module.to can move the first parameters before a later allocation fails.
                     upsampler.to(video_latents.device)
                 # ``dtype`` reads a per-layer cast's compute dtype (fp16-card low-RAM route), else the weights'
@@ -2701,7 +2860,9 @@ def _render(
                 else:
                     upsampled = upsampler(stage1_latents)
             finally:
-                if moved:
+                if onload is not None:
+                    onload.restore()
+                elif moved:
                     upsampler.to(home)
         if cancel is not None and cancel.is_set():
             from .video_families import VIDEO_CANCELLED_MSG
