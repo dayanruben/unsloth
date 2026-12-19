@@ -241,6 +241,39 @@ def test_sharegpt_turns_are_normalised():
     assert mapped[0]["prompt"] == [{"role": "user", "content": "q"}]
 
 
+def test_mixed_role_and_sharegpt_turns_keep_their_text():
+    pref = _pref()
+    ds = _dataset(
+        [
+            {"prompt": [{"role": "user", "content": "A"}], "chosen": "1", "rejected": "2"},
+            {"prompt": [{"from": "human", "value": "B"}], "chosen": "3", "rejected": "4"},
+        ]
+    )
+    mapped, _ = pref.build_preference_dataset(ds, "dpo")
+    assert [m["content"] for m in mapped[0]["prompt"]] == ["A"]
+    assert [m["content"] for m in mapped[1]["prompt"]] == ["B"]
+
+
+def test_capitalized_roles_are_read_like_lowercase_ones():
+    pref = _pref()
+    convo = [{"role": "User", "content": "hi"}]
+    ds = _dataset(
+        [
+            {
+                "chosen": convo + [{"role": "Assistant", "content": "hello!"}],
+                "rejected": convo + [{"role": "Assistant", "content": "go away"}],
+            }
+        ]
+    )
+    mapped, _ = pref.build_preference_dataset(ds, "dpo", {"system_prompt": "Be brief."})
+    assert mapped[0]["prompt"] == [
+        {"role": "system", "content": "Be brief."},
+        {"role": "user", "content": "hi"},
+    ]
+    assert mapped[0]["chosen"] == [{"role": "assistant", "content": "hello!"}]
+    assert mapped[0]["rejected"] == [{"role": "assistant", "content": "go away"}]
+
+
 def test_kto_completion_and_label_columns():
     pref = _pref()
     ds = _dataset(

@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from typing import Any, Iterable, Optional
 
-from .grpo import _content_text, _finite
+from .grpo import _content_text, _finite, _message_text
 
 METHODS = ("dpo", "orpo", "kto")
 METHOD_LABELS = {"dpo": "DPO", "orpo": "ORPO", "kto": "KTO"}
@@ -99,9 +99,9 @@ def _messages(value: Any) -> Optional[list[dict]]:
         return None
     out = []
     for m in value:
-        role = str(m.get("role") or m.get("from") or "user")
+        role = str(m.get("role") or m.get("from") or "user").strip().lower()
         role = {"human": "user", "gpt": "assistant"}.get(role, role)
-        out.append({"role": role, "content": _content_text(m.get("content", m.get("value")))})
+        out.append({"role": role, "content": _message_text(m)})
     return out
 
 
