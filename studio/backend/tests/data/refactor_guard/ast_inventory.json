@@ -347,6 +347,9 @@
       "_SPEC_KIND_CAPABILITY": {
         "kind": "assign"
       },
+      "_STREAM_JSON_DATA": {
+        "kind": "assign"
+      },
       "_SWA_CACHE": {
         "kind": "assign"
       },
@@ -355,6 +358,9 @@
       },
       "_SWA_PATTERN_SOURCE_RE": {
         "kind": "assign"
+      },
+      "_StreamingJsonData": {
+        "kind": "class"
       },
       "_TARGET_KV_EXCLUDES_NEXTN_ARCHS": {
         "kind": "assign"
@@ -1544,6 +1550,9 @@
       "_INFERENCE_WRAPPER_OPENERS": {
         "kind": "assign"
       },
+      "_JSON_NAME_OFFSETS": {
+        "kind": "assign"
+      },
       "_KIMI_ARG_BEGIN": {
         "kind": "assign"
       },
@@ -1808,6 +1817,9 @@
         "kind": "assign"
       },
       "_STREAM_FUNCTION_REPR": {
+        "kind": "assign"
+      },
+      "_STREAM_JSON_ARRAY": {
         "kind": "assign"
       },
       "_STREAM_NAMED_CALL": {
