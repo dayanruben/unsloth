@@ -682,6 +682,12 @@ export const th = {
     readOnly: "{path} (อ่านอย่างเดียว)",
     writable: "{path} (เขียนได้)",
   },
+  askUser: {
+    label: "คำถาม",
+    typeOwn: "หรือพิมพ์คำตอบของคุณเอง",
+    skip: "ข้าม",
+    skipMessage: "ข้าม คุณตัดสินใจเลย",
+  },
   computerUse: {
     label: "การใช้คอมพิวเตอร์",
     pill: "คอมพิวเตอร์",
@@ -962,6 +968,19 @@ export const th = {
     availableBeforeCompaction: "พื้นที่ว่างก่อนย่อบริบท",
     deferredMcp: "เครื่องมือ MCP ที่โหลดภายหลัง",
     connectors: "การเชื่อมต่อ MCP",
+    autoCompact: {
+      title: "ย่ออัตโนมัติที่",
+      auto: "อัตโนมัติ",
+      inherited: "ค่าเริ่มต้น · {value}",
+      help: "ค่าที่ต่ำลงทำให้แชทเบาลง ข้อความเก่าจะถูกย่อเร็วขึ้น",
+      untilCompact: "อีก {tokens} ก่อนย่ออัตโนมัติ",
+      compactsNext: "จะย่อเมื่อส่งข้อความถัดไป",
+      compact: "ย่อ",
+      wouldCompactNow: "จะย่อทันที",
+      appliesTo: "ใช้กับ",
+      thisChat: "แชทนี้เท่านั้น",
+      useForNewChats: "ทุกครั้งสำหรับโมเดลนี้",
+    },
     memoryTitle: "หน่วยความจำในแชตนี้",
     memoryLabel: "ใช้หน่วยความจำ",
     memoryThreadDisabled: "ปิดหน่วยความจำอยู่",
@@ -2660,6 +2679,9 @@ export const th = {
         performanceEstimate:
           "คาดว่าแต่ละสเต็ปการลดสัญญาณรบกวนจะใช้เวลาหลายนาที คลิป 5 เฟรมขนาด 832x480 จาก Wan2.1 1.3B ที่ 3 สเต็ปใช้เวลาประมาณ 4 นาทีบน CPU 16 เธรด และคลิปเต็มความยาวด้วยการตั้งค่าเริ่มต้นอาจใช้เวลาหลายชั่วโมง",
         confirmAction: "เปิดใช้ต่อไป",
+        claudeAgent: "Claude Agent (ทดลอง)",
+        claudeAgentForcedOnByEnv: "เปิดโดย UNSLOTH_CLAUDE_AGENT",
+        claudeAgentForcedOffByEnv: "ปิดโดย UNSLOTH_CLAUDE_AGENT",
         loadError: "โหลดการตั้งค่าโหมดนักพัฒนาไม่สำเร็จ",
         saveError: "บันทึกการตั้งค่าโหมดนักพัฒนาไม่สำเร็จ",
       },
@@ -2884,7 +2906,7 @@ export const th = {
         speedLimitDescription:
           "ไม่จำกัดจนกว่าจะตั้งค่าตัวเลข การดาวน์โหลดที่ถูกจำกัดจะใช้ HTTPS",
         speedLimitNoLimit: "ไม่จำกัด",
-        speedLimitInvalid: "กรอกตัวเลขเป็น Mbit/s หรือเว้นว่างไว้",
+        speedLimitInvalid: "กรอกตัวเลขเป็น {unit} หรือเว้นว่างไว้",
         speedLimitUsesHttps: "การดาวน์โหลดจะใช้ HTTPS ขณะที่ตั้งค่าขีดจำกัดความเร็วไว้ ไฟล์ที่ใหญ่กว่า 50 GB ยังคงใช้ Xet โดยไม่จำกัดความเร็ว",
       },
       uploads: {
@@ -3781,6 +3803,10 @@ export const th = {
       configurationFlagsSuffix: "สำหรับแฟล็ก",
       modelNote:
         "Claude Code และ Codex ต้องใช้โมเดล GGUF ที่ให้บริการโดย llama-server หรือโมเดล MLX เอเจนต์อื่นใช้โมเดลที่ทำงานด้วย transformers ได้ด้วย นำ --model ออกเพื่อใช้โมเดลที่โหลดอยู่ใน Unsloth แล้ว",
+      health: {
+        notDetected: "ตรวจไม่พบ",
+        terminal: "ตรวจสอบการตั้งค่า {agent} ในเทอร์มินัล",
+      },
       subagent: {
         title: "ใช้โมเดลภายในเครื่องเป็นเอเจนต์ย่อย",
         description:
@@ -3789,7 +3815,7 @@ export const th = {
         copySetupCommand: "คัดลอกคำสั่งตั้งค่าเอเจนต์ย่อย",
         usagePrompt: "จากนั้นใน {agent} ให้พิมพ์:",
         copyUsagePrompt: "คัดลอกพรอมต์การใช้งานเอเจนต์ย่อย",
-        defaultPrompt: "สร้างเอเจนต์ภายในเครื่องเพื่อเขียนฟังก์ชันนี้",
+        defaultPrompt: "ขอให้เอเจนต์ในเครื่องอธิบายการทำงานของฟังก์ชันนี้",
         opencodePrompt: "@unsloth หาสาเหตุที่การทดสอบนี้ล้มเหลว",
       },
       quickstart: {
@@ -3825,7 +3851,7 @@ export const th = {
         launch: "เปิดเอเจนต์ หรือแสดงเฉพาะคำสั่งและสภาพแวดล้อม",
         persist: "เก็บพื้นที่จัดเก็บของเอเจนต์ที่ Unsloth จัดการไว้ระหว่างการรันแต่ละครั้ง",
         asSubagent:
-          "ให้เอเจนต์หลักใช้โมเดลปัจจุบันต่อไป และลงทะเบียน Unsloth เป็นเอเจนต์ย่อยภายในเครื่อง (Claude Code, Codex, OpenCode และ Pi)",
+          "ให้เอเจนต์หลักใช้โมเดลปัจจุบันต่อไป และลงทะเบียน Unsloth เป็นเอเจนต์ย่อยภายในเครื่อง (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode และ Pi)",
         apiKey: "ระบุคีย์ API ของ Unsloth (หรือตั้งค่า UNSLOTH_API_KEY)",
         reasoning:
           "ใช้การให้เหตุผลในแชท: on, off หรือ auto โดย auto จะเป็นไปตามเทมเพลตแชทของโมเดล ซึ่งโดยปกติหมายถึง on",
@@ -3842,6 +3868,14 @@ export const th = {
         title: "การส่งอาร์กิวเมนต์ให้เอเจนต์",
         description:
           "อาร์กิวเมนต์ที่อยู่หลังแฟล็กของ Unsloth จะส่งต่อไปยังเอเจนต์เอง คำสั่งดั้งเดิมอย่าง resume จึงยังใช้งานได้:",
+      },
+      claudeDesktop: {
+        description:
+          "ใช้โมเดลที่โหลดไว้ในแอป Claude Desktop การเชื่อมต่อจะรีสตาร์ท Claude",
+        disconnect: "ยกเลิกการเชื่อมต่อ",
+        quitBody:
+          "ต้องปิดแอปเพื่อสลับ สิ่งที่คุณยังไม่ได้ส่งจะหายไป",
+        quitTitle: "Claude Desktop เปิดอยู่",
       },
       dryRun: {
         title: "ดูตัวอย่างโดยไม่เปิด",
@@ -4018,6 +4052,9 @@ export const th = {
         "เทิร์นที่เก่ากว่าจะย้ายไปยังที่เก็บถาวรที่ค้นหาได้เมื่อแชทใช้บริบทจนเต็ม",
       autoCompactKeywords:
         "ย่อ ย่ออัตโนมัติ บริบท หน้าต่างบริบท ตัดทอน เช็กพอยต์ เก็บถาวร ดึงข้อมูล ค้นหา compaction compact auto-compact context window truncate checkpoint archive retrieval recall rag search",
+      autoCompactAt: "ย่ออัตโนมัติที่",
+      autoCompactAtDescription:
+        "สำหรับโมเดลและแชทที่ไม่มีการตั้งค่าของตัวเอง ค่าที่ต่ำลงทำให้แชทเบาลง",
       keepRunningWhenTabClosed: "ทำงานต่อหลังปิดแท็บ",
       keepRunningWhenTabClosedDescription:
         "การตอบกลับ การค้นหาเว็บ และการค้นคว้าเชิงลึกจะทำงานต่อบนเซิร์ฟเวอร์หลังจากปิดแท็บ ปิดตัวเลือกนี้เพื่อให้หยุดแทน",
@@ -4099,6 +4136,9 @@ export const th = {
         visibility: "การเรียกใช้เครื่องมือ",
         visibilityDescription:
           "วิธีแสดงกิจกรรมของเครื่องมือ คุณยังขยายหรือยุบการเรียกใช้ใดก็ได้ด้วยตนเอง",
+        followUpQuestions: "คำถามติดตาม",
+        followUpQuestionsDescription:
+          "ให้โมเดลถามคำถามแบบหลายตัวเลือกสั้น ๆ เมื่อคำขอไม่ชัดเจน",
         foldIntoThinking: "จัดกลุ่มการเรียกใช้เครื่องมือไว้ใต้การคิด",
         foldIntoThinkingDescription:
           "แสดงการเรียกใช้เครื่องมือของเทิร์นภายในบล็อกการคิดแทนการแสดงเป็นแถวแยก",
@@ -7512,8 +7552,48 @@ export const th = {
     update: "อัปเดต",
     undo: "เลิกทำ",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "ทดลอง",
+    intro: "ใช้ Claude Code ด้วยคีย์ API หรือผู้ให้บริการคลาวด์",
+    turnOn: "เปิด",
+    turningOn: "กำลังเปิด...",
+    forcedOff: "ปิดโดย UNSLOTH_CLAUDE_AGENT",
+    checking: "กำลังตรวจสอบ Claude Code...",
+    ready: "พร้อม",
+    notReady: "Claude Code ยังไม่พร้อม",
+    stepInstall: "ติดตั้ง Claude Code",
+    stepInstallHelp: "เรียกใช้ในเทอร์มินัล",
+    stepInstallNpm: "หรือใช้ Node.js:",
+    stepInstallOther: "วิธีติดตั้งอื่นๆ",
+    stepSignIn: "ตั้งค่าผู้ให้บริการ",
+    stepSignInHelp: "ตั้งค่าข้อมูลรับรองก่อนเริ่ม Studio",
+    stepCheck: "ตรวจสอบอีกครั้ง",
+    stepCheckHelp: "ตรวจสอบอีกครั้งเมื่อคุณกลับมา",
+    sdkMissing: "ไม่พบ Claude Agent SDK",
+    sdkManual: "หรือติดตั้งด้วยตนเอง:",
+    install: "ติดตั้ง",
+    installing: "กำลังติดตั้ง...",
+    checkFailed: "ไม่สามารถตรวจสอบ Claude Code ได้",
+    checkAgain: "ตรวจสอบอีกครั้ง",
+    models: "โมเดล",
+    modelsSelected: "เลือกแล้ว {count} รายการ",
+    moreModels: "โมเดลเพิ่มเติม",
+    advanced: "ขั้นสูง",
+    extraModels: "เพิ่ม ID โมเดลอื่น",
+    extraModelsHelp: "บรรทัดละหนึ่งรายการ",
+    maxTokens: "ขีดจำกัด Max Tokens",
+    maxTokensHelp: "เว้นว่างไว้เพื่อใช้ขีดจำกัดของแต่ละโมเดล",
+    connect: "เชื่อมต่อ",
+    save: "บันทึกการเชื่อมต่อ",
+    cancel: "ยกเลิก",
+    pickModel: "เลือกอย่างน้อยหนึ่งโมเดล",
+    copy: "คัดลอก",
+    copied: "คัดลอกแล้ว",
+  },
   generationStats: {
     working: "กำลังดำเนินการ...",
+    startingClaude: "กำลังเริ่ม Claude...",
     processingPrompt: "กำลังประมวลผลพรอมต์ {percent}%",
     compactingContext: "กำลังบีบอัดบริบท...",
     timeLeft: "เหลืออีก {eta}",

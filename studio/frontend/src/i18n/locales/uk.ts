@@ -709,6 +709,12 @@ export const uk = {
     readOnly: "{path} (лише читання)",
     writable: "{path} (запис)",
   },
+  askUser: {
+    label: "Питання",
+    typeOwn: "Або введіть власну відповідь",
+    skip: "Пропустити",
+    skipMessage: "Пропусти, виріши сам",
+  },
   computerUse: {
     label: "Використання комп'ютера",
     pill: "Комп'ютер",
@@ -1015,6 +1021,19 @@ export const uk = {
     availableBeforeCompaction: "Вільно до стиснення",
     deferredMcp: "Відкладені інструменти MCP",
     connectors: "Підключення MCP",
+    autoCompact: {
+      title: "Автостиснення при",
+      auto: "Авто",
+      inherited: "Типово · {value}",
+      help: "Нижче значення робить чати легшими. Старіші повідомлення стискаються раніше.",
+      untilCompact: "{tokens} до автостиснення",
+      compactsNext: "Стиснення під час наступного повідомлення",
+      compact: "Стиснути",
+      wouldCompactNow: "Стиснеться одразу",
+      appliesTo: "Застосовувати до",
+      thisChat: "Лише цей чат",
+      useForNewChats: "Завжди для цієї моделі",
+    },
     memoryTitle: "Пам’ять у цьому чаті",
     memoryLabel: "Використовувати пам’ять",
     memoryThreadDisabled: "Пам’ять вимкнено.",
@@ -2774,6 +2793,9 @@ export const uk = {
         performanceEstimate:
           "Розраховуйте на кілька хвилин на кожен крок шумозаглушення: 5-кадровий кліп 832x480 з Wan2.1 1.3B за 3 кроки генерувався близько 4 хвилин на 16 потоках CPU, а повний кліп із типовими налаштуваннями може тривати годинами.",
         confirmAction: "Однаково ввімкнути",
+        claudeAgent: "Claude Agent (експериментально)",
+        claudeAgentForcedOnByEnv: "Увімкнено через UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Вимкнено через UNSLOTH_CLAUDE_AGENT.",
         loadError: "Не вдалося завантажити налаштування режиму розробника.",
         saveError: "Не вдалося зберегти налаштування режиму розробника.",
       },
@@ -3013,7 +3035,7 @@ export const uk = {
         speedLimitDescription:
           "Без обмеження, доки не задано значення. Обмежене завантаження йде через HTTPS.",
         speedLimitNoLimit: "Без обмеження",
-        speedLimitInvalid: "Введіть число в Мбіт/с або залиште поле порожнім.",
+        speedLimitInvalid: "Введіть число в {unit} або залиште поле порожнім.",
         speedLimitUsesHttps: "Поки встановлено обмеження швидкості, завантаження використовують HTTPS. Файли понад 50 ГБ і далі завантажуються через Xet без обмеження.",
       },
       uploads: {
@@ -3934,6 +3956,10 @@ export const uk = {
       configurationFlagsSuffix: "щодо прапорців.",
       modelNote:
         "Claude Code і Codex потребують моделі GGUF, яку обслуговує llama-server, або моделі MLX. Інші агенти можуть також використовувати моделі на основі transformers; вилучіть --model, щоб використати модель, уже завантажену в Unsloth.",
+      health: {
+        notDetected: "Не виявлено",
+        terminal: "Перевірте налаштування {agent} у терміналі.",
+      },
       subagent: {
         title: "Використовувати локальну модель як субагента",
         description:
@@ -3942,7 +3968,7 @@ export const uk = {
         copySetupCommand: "Копіювати команду налаштування субагента",
         usagePrompt: "Потім введіть в агенті {agent}:",
         copyUsagePrompt: "Копіювати запит для використання субагента",
-        defaultPrompt: "Запусти локального агента, щоб реалізувати цю функцію.",
+        defaultPrompt: "Попроси локального агента пояснити, як працює ця функція.",
         opencodePrompt: "@unsloth знайди причину збою цього тесту",
       },
       quickstart: {
@@ -3983,7 +4009,7 @@ export const uk = {
           "Запустити агента або лише вивести команду й змінні середовища.",
         persist: "Зберігати сховище агента, кероване Unsloth, між запусками.",
         asSubagent:
-          "Залишити батьківського агента на поточній моделі й зареєструвати Unsloth як локального субагента (Claude Code, Codex, OpenCode і Pi).",
+          "Залишити батьківського агента на поточній моделі й зареєструвати Unsloth як локального субагента (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode і Pi).",
         apiKey: "Указати ваш ключ API Unsloth (або задати UNSLOTH_API_KEY).",
         reasoning:
           "Використовувати міркування в чаті: on, off або auto. Режим auto відповідає шаблону чату моделі, що зазвичай означає «увімкнено».",
@@ -4000,6 +4026,14 @@ export const uk = {
         title: "Передавання аргументів агентові",
         description:
           "Аргументи після прапорців Unsloth передаються самому агентові, тож власні команди, як-от resume, і далі працюють:",
+      },
+      claudeDesktop: {
+        description:
+          "Використовуйте завантажену модель у застосунку Claude Desktop. Під час підключення Claude перезапускається.",
+        disconnect: "Відключити",
+        quitBody:
+          "Для перемикання його потрібно закрити. Усе, що ви не надіслали, буде втрачено.",
+        quitTitle: "Claude Desktop відкрито",
       },
       dryRun: {
         title: "Попередній перегляд без запуску",
@@ -4185,6 +4219,9 @@ export const uk = {
         "Коли чат заповнює контекст, старіші репліки переміщуються до архіву з можливістю пошуку.",
       autoCompactKeywords:
         "стискання стиснути автостискання контекстне вікно обрізання ковзне контрольна точка запас архів отримання пригадування rag пошук compaction",
+      autoCompactAt: "Автостиснення при",
+      autoCompactAtDescription:
+        "Для моделей і чатів без власного налаштування. Нижче значення робить чати легшими.",
       keepRunningWhenTabClosed: "Продовжувати роботу після закриття вкладки",
       keepRunningWhenTabClosedDescription:
         "Відповіді, пошук в інтернеті та глибоке дослідження тривають на сервері після закриття вкладки. Вимкніть, щоб натомість зупиняти їх.",
@@ -4273,6 +4310,9 @@ export const uk = {
         visibility: "Виклики інструментів",
         visibilityDescription:
           "Як відкривається активність інструментів. Ви однаково можете самостійно розгорнути або згорнути будь-який виклик.",
+        followUpQuestions: "Уточнювальні запитання",
+        followUpQuestionsDescription:
+          "Дозволити моделі поставити коротке запитання з варіантами відповіді, коли запит незрозумілий.",
         foldIntoThinking: "Групувати виклики інструментів у «Мисленні»",
         foldIntoThinkingDescription:
           "Показувати виклики інструментів репліки всередині її блоку «Мислення», а не окремими рядками.",
@@ -7838,8 +7878,48 @@ export const uk = {
     update: "Оновити",
     undo: "Скасувати",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Експериментально",
+    intro: "Використовуйте Claude Code з ключем API або хмарним провайдером.",
+    turnOn: "Увімкнути",
+    turningOn: "Вмикання...",
+    forcedOff: "Вимкнено через UNSLOTH_CLAUDE_AGENT.",
+    checking: "Перевірка Claude Code...",
+    ready: "Готово",
+    notReady: "Claude Code не готовий",
+    stepInstall: "Установіть Claude Code",
+    stepInstallHelp: "Виконайте в терміналі.",
+    stepInstallNpm: "Або через Node.js:",
+    stepInstallOther: "Інші способи встановлення",
+    stepSignIn: "Налаштуйте провайдера",
+    stepSignInHelp: "Вкажіть облікові дані перед запуском Studio.",
+    stepCheck: "Перевірити ще раз",
+    stepCheckHelp: "Перевірка повториться, коли ви повернетеся.",
+    sdkMissing: "Claude Agent SDK відсутній.",
+    sdkManual: "Або встановіть його вручну:",
+    install: "Установити",
+    installing: "Установлення...",
+    checkFailed: "Не вдалося перевірити Claude Code.",
+    checkAgain: "Перевірити ще раз",
+    models: "Моделі",
+    modelsSelected: "Вибрано: {count}",
+    moreModels: "Інші моделі",
+    advanced: "Додатково",
+    extraModels: "Додати ще один ID моделі",
+    extraModelsHelp: "По одній на рядок.",
+    maxTokens: "Ліміт Max Tokens",
+    maxTokensHelp: "Залиште порожнім для ліміту кожної моделі.",
+    connect: "Під’єднати",
+    save: "Зберегти з’єднання",
+    cancel: "Скасувати",
+    pickModel: "Виберіть принаймні одну модель.",
+    copy: "Копіювати",
+    copied: "Скопійовано",
+  },
   generationStats: {
     working: "Виконання...",
+    startingClaude: "Запуск Claude...",
     processingPrompt: "Обробка запиту {percent}%",
     compactingContext: "Стиснення контексту...",
     timeLeft: "залишилось {eta}",

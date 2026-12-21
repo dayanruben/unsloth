@@ -707,6 +707,12 @@ export const fa = {
     readOnly: "{path} (فقط خواندنی)",
     writable: "{path} (قابل نوشتن)",
   },
+  askUser: {
+    label: "پرسش",
+    typeOwn: "یا پاسخ خودتان را بنویسید",
+    skip: "رد کردن",
+    skipMessage: "رد کن، خودت تصمیم بگیر",
+  },
   computerUse: {
     label: "استفاده از رایانه",
     pill: "رایانه",
@@ -1005,6 +1011,19 @@ export const fa = {
     availableBeforeCompaction: "فضای آزاد پیش از فشرده‌سازی",
     deferredMcp: "ابزارهای به‌تعویق‌افتادهٔ MCP",
     connectors: "اتصال‌های MCP",
+    autoCompact: {
+      title: "فشرده‌سازی خودکار در",
+      auto: "خودکار",
+      inherited: "پیش‌فرض · {value}",
+      help: "مقدار کمتر گفت‌وگوها را سبک‌تر نگه می‌دارد. پیام‌های قدیمی‌تر زودتر فشرده می‌شوند.",
+      untilCompact: "{tokens} تا فشرده‌سازی خودکار",
+      compactsNext: "با پیام بعدی فشرده می‌شود",
+      compact: "فشرده‌سازی",
+      wouldCompactNow: "اکنون فشرده می‌شود",
+      appliesTo: "اعمال روی",
+      thisChat: "فقط این گفت‌وگو",
+      useForNewChats: "همیشه برای این مدل",
+    },
     memoryTitle: "حافظه در این گفت‌وگو",
     memoryLabel: "استفاده از حافظه",
     memoryThreadDisabled: "حافظه خاموش است.",
@@ -2747,6 +2766,9 @@ export const fa = {
         performanceEstimate:
           "برای هر گام نویززدایی چند دقیقه زمان در نظر بگیرید: یک کلیپ 5 فریمی 832x480 از Wan2.1 1.3B با 3 گام روی 16 رشتهٔ CPU حدود 4 دقیقه طول کشید و یک کلیپ کامل با تنظیمات پیش‌فرض ممکن است ساعت‌ها طول بکشد.",
         confirmAction: "در هر صورت فعال شود",
+        claudeAgent: "Claude Agent (آزمایشی)",
+        claudeAgentForcedOnByEnv: "با UNSLOTH_CLAUDE_AGENT روشن شده است.",
+        claudeAgentForcedOffByEnv: "با UNSLOTH_CLAUDE_AGENT خاموش شده است.",
         loadError: "بارگذاری تنظیمات حالت توسعه‌دهنده ناموفق بود.",
         saveError: "ذخیرهٔ تنظیمات حالت توسعه‌دهنده ناموفق بود.",
       },
@@ -2977,7 +2999,7 @@ export const fa = {
         speedLimitDescription:
           "بدون محدودیت مگر اینکه عددی تعیین شود. دانلود محدودشده از HTTPS استفاده می‌کند.",
         speedLimitNoLimit: "بدون محدودیت",
-        speedLimitInvalid: "عددی بر حسب Mbit/s وارد کنید یا فیلد را خالی بگذارید.",
+        speedLimitInvalid: "عددی بر حسب {unit} وارد کنید یا فیلد را خالی بگذارید.",
         speedLimitUsesHttps: "تا زمانی که محدودیت سرعت تنظیم شده باشد، دانلودها از HTTPS استفاده می‌کنند. فایل‌های بزرگ‌تر از ۵۰ گیگابایت همچنان بدون محدودیت از Xet استفاده می‌کنند.",
       },
       uploads: {
@@ -3894,6 +3916,10 @@ export const fa = {
       configurationFlagsSuffix: "مراجعه کنید.",
       modelNote:
         "Claude Code و Codex به یک مدل GGUF که با llama-server ارائه شود یا یک مدل MLX نیاز دارند. عامل‌های دیگر می‌توانند از مدل‌های مبتنی بر transformers نیز استفاده کنند؛ برای استفاده از مدلی که از قبل در Unsloth بارگذاری شده است، --model را حذف کنید.",
+      health: {
+        notDetected: "شناسایی نشد",
+        terminal: "تنظیمات {agent} را در ترمینال بررسی کنید.",
+      },
       subagent: {
         title: "استفاده از مدل محلی به‌عنوان زیرعامل",
         description:
@@ -3902,7 +3928,7 @@ export const fa = {
         copySetupCommand: "کپی فرمان راه‌اندازی زیرعامل",
         usagePrompt: "سپس در {agent} تایپ کنید:",
         copyUsagePrompt: "کپی پرامپت استفاده از زیرعامل",
-        defaultPrompt: "یک عامل محلی ایجاد کن تا این تابع را پیاده‌سازی کند.",
+        defaultPrompt: "از یک عامل محلی بخواه نحوه کار این تابع را توضیح دهد.",
         opencodePrompt: "@unsloth علت شکست این تست را پیدا کن",
       },
       quickstart: {
@@ -3941,7 +3967,7 @@ export const fa = {
         persist:
           "فضای ذخیره‌سازی عامل را که Unsloth مدیریت می‌کند بین اجراها نگه دارید.",
         asSubagent:
-          "والد را روی مدل فعلی‌اش نگه دارید و Unsloth را به‌عنوان زیرعامل محلی ثبت کنید (Claude Code، Codex، OpenCode و Pi).",
+          "والد را روی مدل فعلی‌اش نگه دارید و Unsloth را به‌عنوان زیرعامل محلی ثبت کنید (Claude Code، Codex، OpenClaw، Hermes، DeepSeek Harness، Mistral Vibe، OpenCode و Pi).",
         apiKey:
           "کلید API مربوط به Unsloth را وارد کنید (یا UNSLOTH_API_KEY را تنظیم کنید).",
         reasoning:
@@ -3959,6 +3985,14 @@ export const fa = {
         title: "ارسال آرگومان‌ها به عامل",
         description:
           "آرگومان‌هایی که پس از پرچم‌های Unsloth می‌آیند به خود عامل ارسال می‌شوند، بنابراین دستورهای بومی مانند resume همچنان کار می‌کنند:",
+      },
+      claudeDesktop: {
+        description:
+          "از مدل بارگذاری‌شده در برنامه Claude Desktop استفاده کنید. اتصال باعث راه‌اندازی مجدد Claude می‌شود.",
+        disconnect: "قطع اتصال",
+        quitBody:
+          "برای جابه‌جایی باید بسته شود. هر چیزی که نفرستاده‌اید از بین می‌رود.",
+        quitTitle: "Claude Desktop باز است",
       },
       dryRun: {
         title: "پیش‌نمایش بدون راه‌اندازی",
@@ -4144,6 +4178,9 @@ export const fa = {
         "وقتی زمینهٔ یک گفتگو پر می‌شود، نوبت‌های قدیمی‌تر به بایگانی قابل جستجو منتقل می‌شوند.",
       autoCompactKeywords:
         "فشرده‌سازی خودکار پنجرهٔ زمینه کوتاه کردن چرخشی چک‌پوینت فضای خالی بایگانی بازیابی یادآوری جستجو compaction rag",
+      autoCompactAt: "فشرده‌سازی خودکار در",
+      autoCompactAtDescription:
+        "برای مدل‌ها و گفت‌وگوهایی که تنظیم خودشان را ندارند. مقدار کمتر گفت‌وگوها را سبک‌تر نگه می‌دارد.",
       keepRunningWhenTabClosed: "ادامهٔ اجرا پس از بستن زبانه",
       keepRunningWhenTabClosedDescription:
         "پاسخ‌ها، جستجوی وب و پژوهش عمیق پس از بستن زبانه روی سرور ادامه می‌یابند. برای متوقف کردن آن‌ها، این گزینه را خاموش کنید.",
@@ -4227,6 +4264,9 @@ export const fa = {
         visibility: "فراخوانی‌های ابزار",
         visibilityDescription:
           "نحوهٔ باز شدن فعالیت ابزار. همچنان می‌توانید هر فراخوانی را خودتان باز یا جمع کنید.",
+        followUpQuestions: "پرسش‌های تکمیلی",
+        followUpQuestionsDescription:
+          "به مدل اجازه دهید وقتی درخواست روشن نیست یک پرسش چندگزینه‌ای کوتاه بپرسد.",
         foldIntoThinking: "گروه‌بندی فراخوانی‌های ابزار زیر «تفکر»",
         foldIntoThinkingDescription:
           "فراخوانی‌های ابزار هر نوبت داخل بلوک «تفکر» همان نوبت نمایش داده شوند، نه در ردیف‌های جداگانه.",
@@ -7766,8 +7806,48 @@ export const fa = {
     update: "به‌روزرسانی",
     undo: "واگرد",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "آزمایشی",
+    intro: "از Claude Code با کلید API یا ارائه‌دهندهٔ ابری استفاده کنید.",
+    turnOn: "روشن کردن",
+    turningOn: "در حال روشن کردن...",
+    forcedOff: "با UNSLOTH_CLAUDE_AGENT خاموش شده است.",
+    checking: "در حال بررسی Claude Code...",
+    ready: "آماده",
+    notReady: "Claude Code آماده نیست",
+    stepInstall: "Claude Code را نصب کنید",
+    stepInstallHelp: "در ترمینال اجرا کنید.",
+    stepInstallNpm: "یا با Node.js:",
+    stepInstallOther: "روش‌های دیگر نصب",
+    stepSignIn: "تنظیم ارائه‌دهنده",
+    stepSignInHelp: "پیش از اجرای Studio اطلاعات ورود را تنظیم کنید.",
+    stepCheck: "بررسی دوباره",
+    stepCheckHelp: "با بازگشت شما دوباره بررسی می‌شود.",
+    sdkMissing: "Claude Agent SDK وجود ندارد.",
+    sdkManual: "یا آن را دستی نصب کنید:",
+    install: "نصب",
+    installing: "در حال نصب...",
+    checkFailed: "بررسی Claude Code ممکن نشد.",
+    checkAgain: "بررسی دوباره",
+    models: "مدل‌ها",
+    modelsSelected: "{count} انتخاب شده",
+    moreModels: "مدل‌های بیشتر",
+    advanced: "پیشرفته",
+    extraModels: "افزودن شناسهٔ مدل دیگر",
+    extraModelsHelp: "هر کدام در یک خط.",
+    maxTokens: "سقف Max Tokens",
+    maxTokensHelp: "برای سقف هر مدل، خالی بگذارید.",
+    connect: "اتصال",
+    save: "ذخیرهٔ اتصال",
+    cancel: "لغو",
+    pickModel: "دست‌کم یک مدل انتخاب کنید.",
+    copy: "کپی",
+    copied: "کپی شد",
+  },
   generationStats: {
     working: "در حال انجام...",
+    startingClaude: "در حال راه‌اندازی Claude...",
     processingPrompt: "پردازش پرامپت {percent}%",
     compactingContext: "در حال فشرده‌سازی زمینه...",
     timeLeft: "{eta} مانده",

@@ -712,6 +712,12 @@ export const es419 = {
     readOnly: "{path} (solo lectura)",
     writable: "{path} (con escritura)",
   },
+  askUser: {
+    label: "Pregunta",
+    typeOwn: "O escribe tu propia respuesta",
+    skip: "Omitir",
+    skipMessage: "Omitir, decide tú",
+  },
   computerUse: {
     label: "Uso de la computadora",
     pill: "Computadora",
@@ -1016,6 +1022,19 @@ export const es419 = {
     availableBeforeCompaction: "Disponible antes de la compactación",
     deferredMcp: "Herramientas MCP diferidas",
     connectors: "Conexiones MCP",
+    autoCompact: {
+      title: "Compactación automática a los",
+      auto: "Automático",
+      inherited: "Predeterminado · {value}",
+      help: "Un valor más bajo mantiene los chats más livianos. Los mensajes antiguos se compactan antes.",
+      untilCompact: "{tokens} hasta la compactación automática",
+      compactsNext: "Se compacta con el próximo mensaje",
+      compact: "Compactar",
+      wouldCompactNow: "Se compactaría ahora",
+      appliesTo: "Se aplica a",
+      thisChat: "Solo este chat",
+      useForNewChats: "Siempre para este modelo",
+    },
     memoryTitle: "Memoria en este chat",
     memoryLabel: "Usar memoria",
     memoryThreadDisabled: "La memoria está desactivada.",
@@ -2782,6 +2801,9 @@ export const es419 = {
         performanceEstimate:
           "Espera minutos por cada paso de eliminación de ruido: un clip de 5 fotogramas a 832x480 de Wan2.1 1.3B con 3 pasos tardó unos 4 minutos en 16 hilos de CPU, y un clip de duración completa con la configuración predeterminada puede tardar horas.",
         confirmAction: "Activar de todos modos",
+        claudeAgent: "Claude Agent (experimental)",
+        claudeAgentForcedOnByEnv: "Activado por UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Desactivado por UNSLOTH_CLAUDE_AGENT.",
         loadError: "No se pudo cargar la configuración del modo desarrollador.",
         saveError:
           "No se pudo guardar la configuración del modo desarrollador.",
@@ -3024,7 +3046,7 @@ export const es419 = {
         speedLimitDescription:
           "Sin límite a menos que se indique un valor. Una descarga limitada usa HTTPS.",
         speedLimitNoLimit: "Sin límite",
-        speedLimitInvalid: "Ingresa un número en Mbit/s o deja el campo vacío.",
+        speedLimitInvalid: "Ingresa un número en {unit} o deja el campo vacío.",
         speedLimitUsesHttps: "Las descargas usan HTTPS mientras haya un límite de velocidad. Los archivos de más de 50 GB siguen usando Xet, sin el límite.",
       },
       uploads: {
@@ -3954,6 +3976,10 @@ export const es419 = {
       configurationFlagsSuffix: "para ver las opciones.",
       modelNote:
         "Claude Code y Codex requieren un modelo GGUF servido por llama-server o un modelo MLX. Otros agentes también pueden usar modelos basados en transformers; quita --model para usar el modelo que ya está cargado en Unsloth.",
+      health: {
+        notDetected: "No detectado",
+        terminal: "Verifica la configuración de {agent} en la terminal.",
+      },
       subagent: {
         title: "Usar un modelo local como subagente",
         description:
@@ -3962,7 +3988,7 @@ export const es419 = {
         copySetupCommand: "Copiar el comando de configuración del subagente",
         usagePrompt: "Luego, en {agent}, escribe:",
         copyUsagePrompt: "Copiar el prompt de uso del subagente",
-        defaultPrompt: "Inicia un agente local para implementar esta función.",
+        defaultPrompt: "Pídele a un agente local que explique cómo funciona esta función.",
         opencodePrompt:
           "@unsloth encuentra la causa de esta falla en la prueba",
       },
@@ -4004,7 +4030,7 @@ export const es419 = {
         persist:
           "Conserva entre ejecuciones el almacenamiento de agentes que administra Unsloth.",
         asSubagent:
-          "Mantén el agente principal en su modelo actual y registra Unsloth como subagente local (Claude Code, Codex, OpenCode y Pi).",
+          "Mantén el agente principal en su modelo actual y registra Unsloth como subagente local (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode y Pi).",
         apiKey:
           "Proporciona tu clave de API de Unsloth (o define UNSLOTH_API_KEY).",
         reasoning:
@@ -4022,6 +4048,14 @@ export const es419 = {
         title: "Pasar argumentos al agente",
         description:
           "Los argumentos que van después de las opciones de Unsloth se reenvían al propio agente, así que los comandos nativos como resume siguen funcionando:",
+      },
+      claudeDesktop: {
+        description:
+          "Usa tu modelo cargado en la app Claude Desktop. Al conectar, Claude se reinicia.",
+        disconnect: "Desconectar",
+        quitBody:
+          "Tiene que cerrarse para cambiar. Se perderá todo lo que no hayas enviado.",
+        quitTitle: "Claude Desktop está abierto",
       },
       dryRun: {
         title: "Vista previa sin iniciar",
@@ -4206,6 +4240,9 @@ export const es419 = {
         "Los turnos antiguos pasan a un archivo consultable cuando un chat llena su contexto.",
       autoCompactKeywords:
         "compactación compactar automáticamente contexto ventana truncar deslizante checkpoint margen archivo recuperación búsqueda compaction compact auto-compact context window truncate rolling headroom archive retrieval recall rag search",
+      autoCompactAt: "Compactación automática a los",
+      autoCompactAtDescription:
+        "Para modelos y chats sin configuración propia. Un valor más bajo mantiene los chats más livianos.",
       keepRunningWhenTabClosed: "Seguir ejecutándose al cerrar la pestaña",
       keepRunningWhenTabClosedDescription:
         "Las respuestas, la búsqueda web y Deep Research siguen en el servidor después de cerrar la pestaña. Desactívalo para detenerlas.",
@@ -4293,6 +4330,9 @@ export const es419 = {
         visibility: "Llamadas a herramientas",
         visibilityDescription:
           "Cómo se abre la actividad de las herramientas. Puedes expandir o contraer cualquier llamada por tu cuenta.",
+        followUpQuestions: "Preguntas de seguimiento",
+        followUpQuestionsDescription:
+          "Permite que el modelo haga una pregunta rápida de opción múltiple cuando una solicitud no es clara.",
         foldIntoThinking: "Agrupar las llamadas a herramientas en Razonamiento",
         foldIntoThinkingDescription:
           "Muestra las llamadas a herramientas de un turno dentro de su bloque de Razonamiento en lugar de en filas propias.",
@@ -7890,8 +7930,48 @@ export const es419 = {
     update: "Actualizar",
     undo: "Deshacer",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Experimental",
+    intro: "Usa Claude Code con una clave API o un proveedor en la nube.",
+    turnOn: "Activar",
+    turningOn: "Activando...",
+    forcedOff: "Desactivado por UNSLOTH_CLAUDE_AGENT.",
+    checking: "Comprobando Claude Code...",
+    ready: "Listo",
+    notReady: "Claude Code no está listo",
+    stepInstall: "Instala Claude Code",
+    stepInstallHelp: "Ejecútalo en una terminal.",
+    stepInstallNpm: "O con Node.js:",
+    stepInstallOther: "Otras formas de instalarlo",
+    stepSignIn: "Configurar el proveedor",
+    stepSignInHelp: "Configura las credenciales antes de iniciar Studio.",
+    stepCheck: "Comprobar de nuevo",
+    stepCheckHelp: "Se vuelve a comprobar cuando regresas.",
+    sdkMissing: "Falta el Claude Agent SDK.",
+    sdkManual: "O instálalo manualmente:",
+    install: "Instalar",
+    installing: "Instalando...",
+    checkFailed: "No se pudo comprobar Claude Code.",
+    checkAgain: "Comprobar de nuevo",
+    models: "Modelos",
+    modelsSelected: "{count} seleccionados",
+    moreModels: "Más modelos",
+    advanced: "Avanzado",
+    extraModels: "Agregar otro ID de modelo",
+    extraModelsHelp: "Uno por línea.",
+    maxTokens: "Límite de Max Tokens",
+    maxTokensHelp: "Déjalo vacío para usar el límite de cada modelo.",
+    connect: "Conectar",
+    save: "Guardar conexión",
+    cancel: "Cancelar",
+    pickModel: "Elige al menos un modelo.",
+    copy: "Copiar",
+    copied: "Copiado",
+  },
   generationStats: {
     working: "Procesando...",
+    startingClaude: "Iniciando Claude...",
     processingPrompt: "Procesando el prompt {percent}%",
     compactingContext: "Compactando el contexto...",
     timeLeft: "quedan {eta}",

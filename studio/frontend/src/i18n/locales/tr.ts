@@ -708,6 +708,12 @@ export const tr = {
     readOnly: "{path} (salt okunur)",
     writable: "{path} (yazılabilir)",
   },
+  askUser: {
+    label: "Soru",
+    typeOwn: "Ya da kendi yanıtınızı yazın",
+    skip: "Atla",
+    skipMessage: "Atla, sen karar ver",
+  },
   computerUse: {
     label: "Bilgisayar kullanımı",
     pill: "Bilgisayar",
@@ -1003,6 +1009,19 @@ export const tr = {
     availableBeforeCompaction: "Sıkıştırma öncesi boş alan",
     deferredMcp: "Ertelenen MCP araçları",
     connectors: "MCP bağlantıları",
+    autoCompact: {
+      title: "Otomatik sıkıştırma eşiği",
+      auto: "Otomatik",
+      inherited: "Varsayılan · {value}",
+      help: "Daha düşük değer sohbetleri daha hafif tutar. Eski mesajlar daha erken sıkıştırılır.",
+      untilCompact: "Otomatik sıkıştırmaya {tokens}",
+      compactsNext: "Sonraki mesajda sıkıştırılır",
+      compact: "Sıkıştır",
+      wouldCompactNow: "Hemen sıkıştırılır",
+      appliesTo: "Uygulanacağı yer",
+      thisChat: "Yalnızca bu sohbet",
+      useForNewChats: "Bu model için her zaman",
+    },
     memoryTitle: "Bu sohbetteki bellek",
     memoryLabel: "Belleği kullan",
     memoryThreadDisabled: "Bellek kapalı.",
@@ -2755,6 +2774,9 @@ export const tr = {
         performanceEstimate:
           "Gürültü giderme adımı başına dakikalar bekleyin: Wan2.1 1.3B ile 3 adımda 5 karelik 832x480 bir klip 16 CPU iş parçacığında yaklaşık 4 dakika sürdü; varsayılan ayarlarla tam uzunlukta bir klip saatler sürebilir.",
         confirmAction: "Yine de etkinleştir",
+        claudeAgent: "Claude Agent (deneysel)",
+        claudeAgentForcedOnByEnv: "UNSLOTH_CLAUDE_AGENT tarafından açıldı.",
+        claudeAgentForcedOffByEnv: "UNSLOTH_CLAUDE_AGENT tarafından kapatıldı.",
         loadError: "Geliştirici modu ayarları yüklenemedi.",
         saveError: "Geliştirici modu ayarları kaydedilemedi.",
       },
@@ -2985,7 +3007,7 @@ export const tr = {
         speedLimitDescription:
           "Bir değer girilmedikçe sınır yoktur. Sınırlı indirme HTTPS kullanır.",
         speedLimitNoLimit: "Sınır yok",
-        speedLimitInvalid: "Mbit/s cinsinden bir sayı girin veya alanı boş bırakın.",
+        speedLimitInvalid: "{unit} cinsinden bir sayı girin veya alanı boş bırakın.",
         speedLimitUsesHttps: "Hız sınırı ayarlıyken indirmeler HTTPS kullanır. 50 GB'tan büyük dosyalar sınırsız olarak Xet kullanmaya devam eder.",
       },
       uploads: {
@@ -3907,6 +3929,10 @@ export const tr = {
       configurationFlagsSuffix: "göz atın.",
       modelNote:
         "Claude Code ve Codex, llama-server tarafından sunulan bir GGUF modeli veya bir MLX modeli gerektirir. Diğer ajanlar transformer tabanlı modelleri de kullanabilir; Unsloth'ta zaten yüklü olan modeli kullanmak için --model seçeneğini kaldırın.",
+      health: {
+        notDetected: "Algılanmadı",
+        terminal: "Terminalde {agent} kurulumunu kontrol edin.",
+      },
       subagent: {
         title: "Yerel bir modeli alt ajan olarak kullanın",
         description:
@@ -3915,7 +3941,7 @@ export const tr = {
         copySetupCommand: "Alt ajan kurulum komutunu kopyala",
         usagePrompt: "Ardından {agent} içinde şunu yazın:",
         copyUsagePrompt: "Alt ajan kullanım istemini kopyala",
-        defaultPrompt: "Bu fonksiyonu uygulamak için yerel bir ajan başlat.",
+        defaultPrompt: "Yerel bir ajandan bu fonksiyonun nasıl çalıştığını açıklamasını iste.",
         opencodePrompt: "@unsloth bu test hatasının nedenini bul",
       },
       quickstart: {
@@ -3955,7 +3981,7 @@ export const tr = {
         persist:
           "Unsloth tarafından yönetilen ajan depolamasını çalıştırmalar arasında koruyun.",
         asSubagent:
-          "Üst ajanı mevcut modelinde tutun ve Unsloth'u yerel bir alt ajan olarak kaydedin (Claude Code, Codex, OpenCode ve Pi).",
+          "Üst ajanı mevcut modelinde tutun ve Unsloth'u yerel bir alt ajan olarak kaydedin (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode ve Pi).",
         apiKey:
           "Unsloth API anahtarınızı girin (veya UNSLOTH_API_KEY değişkenini ayarlayın).",
         reasoning:
@@ -3973,6 +3999,14 @@ export const tr = {
         title: "Ajan bağımsız değişkenlerini iletme",
         description:
           "Unsloth bayraklarından sonraki bağımsız değişkenler ajanın kendisine iletilir, böylece resume gibi yerel komutlar çalışmaya devam eder:",
+      },
+      claudeDesktop: {
+        description:
+          "Yüklü modelinizi Claude Desktop uygulamasında kullanın. Bağlanınca Claude yeniden başlatılır.",
+        disconnect: "Bağlantıyı kes",
+        quitBody:
+          "Geçiş için kapatılması gerekiyor. Göndermediğiniz her şey kaybolacak.",
+        quitTitle: "Claude Desktop açık",
       },
       dryRun: {
         title: "Başlatmadan önizleyin",
@@ -4158,6 +4192,9 @@ export const tr = {
         "Bir sohbet bağlamını doldurduğunda eski turlar aranabilir bir arşive taşınır.",
       autoCompactKeywords:
         "sıkıştırma sıkıştır otomatik sıkıştır bağlam penceresi kırp kayan kontrol noktası pay arşiv getirme hatırlama rag ara compaction context",
+      autoCompactAt: "Otomatik sıkıştırma eşiği",
+      autoCompactAtDescription:
+        "Kendi ayarı olmayan modeller ve sohbetler için. Daha düşük değer sohbetleri daha hafif tutar.",
       keepRunningWhenTabClosed: "Sekme kapandıktan sonra çalışmaya devam et",
       keepRunningWhenTabClosedDescription:
         "Yanıtlar, web araması ve Derin Araştırma, sekme kapandıktan sonra sunucuda devam eder. Bunun yerine durdurmak için kapatın.",
@@ -4243,6 +4280,9 @@ export const tr = {
         visibility: "Araç çağrıları",
         visibilityDescription:
           "Araç etkinliğinin nasıl açılacağı. Herhangi bir çağrıyı yine kendiniz genişletebilir veya daraltabilirsiniz.",
+        followUpQuestions: "Takip soruları",
+        followUpQuestionsDescription:
+          "İstek belirsiz olduğunda modelin kısa bir çoktan seçmeli soru sormasına izin ver.",
         foldIntoThinking: "Araç çağrılarını Düşünme altında grupla",
         foldIntoThinkingDescription:
           "Bir turun araç çağrılarını ayrı satırlar yerine o turun Düşünme bloğunun içinde gösterin.",
@@ -7792,8 +7832,48 @@ export const tr = {
     update: "Güncelle",
     undo: "Geri al",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Deneysel",
+    intro: "Claude Code için API anahtarı veya bulut sağlayıcısı kullanın.",
+    turnOn: "Aç",
+    turningOn: "Açılıyor...",
+    forcedOff: "UNSLOTH_CLAUDE_AGENT tarafından kapatıldı.",
+    checking: "Claude Code denetleniyor...",
+    ready: "Hazır",
+    notReady: "Claude Code hazır değil",
+    stepInstall: "Claude Code'u yükleyin",
+    stepInstallHelp: "Bir terminalde çalıştırın.",
+    stepInstallNpm: "Veya Node.js ile:",
+    stepInstallOther: "Diğer yükleme yolları",
+    stepSignIn: "Sağlayıcıyı yapılandırın",
+    stepSignInHelp: "Studio'yu başlatmadan önce kimlik bilgilerini ayarlayın.",
+    stepCheck: "Yeniden denetle",
+    stepCheckHelp: "Döndüğünüzde yeniden denetlenir.",
+    sdkMissing: "Claude Agent SDK eksik.",
+    sdkManual: "Veya elle yükleyin:",
+    install: "Yükle",
+    installing: "Yükleniyor...",
+    checkFailed: "Claude Code denetlenemedi.",
+    checkAgain: "Yeniden denetle",
+    models: "Modeller",
+    modelsSelected: "{count} seçildi",
+    moreModels: "Diğer modeller",
+    advanced: "Gelişmiş",
+    extraModels: "Başka bir model kimliği ekle",
+    extraModelsHelp: "Her satıra bir tane.",
+    maxTokens: "Max Tokens sınırı",
+    maxTokensHelp: "Her modelin sınırı için boş bırakın.",
+    connect: "Bağlan",
+    save: "Bağlantıyı kaydet",
+    cancel: "İptal",
+    pickModel: "En az bir model seçin.",
+    copy: "Kopyala",
+    copied: "Kopyalandı",
+  },
   generationStats: {
     working: "İşleniyor...",
+    startingClaude: "Claude başlatılıyor...",
     processingPrompt: "İstem işleniyor %{percent}",
     compactingContext: "Bağlam sıkıştırılıyor...",
     timeLeft: "{eta} kaldı",

@@ -712,6 +712,12 @@ export const nl = {
     readOnly: "{path} (alleen lezen)",
     writable: "{path} (schrijfbaar)",
   },
+  askUser: {
+    label: "Vraag",
+    typeOwn: "Of typ je eigen antwoord",
+    skip: "Overslaan",
+    skipMessage: "Overslaan, beslis jij",
+  },
   computerUse: {
     label: "Computergebruik",
     pill: "Computer",
@@ -1019,6 +1025,19 @@ export const nl = {
     availableBeforeCompaction: "Vrij vóór inkorting",
     deferredMcp: "Uitgestelde MCP-tools",
     connectors: "MCP-verbindingen",
+    autoCompact: {
+      title: "Automatisch comprimeren bij",
+      auto: "Automatisch",
+      inherited: "Standaard · {value}",
+      help: "Lager houdt chats lichter. Oudere berichten worden eerder gecomprimeerd.",
+      untilCompact: "{tokens} tot automatisch comprimeren",
+      compactsNext: "Wordt bij het volgende bericht gecomprimeerd",
+      compact: "Comprimeren",
+      wouldCompactNow: "Zou nu comprimeren",
+      appliesTo: "Geldt voor",
+      thisChat: "Alleen deze chat",
+      useForNewChats: "Altijd voor dit model",
+    },
     memoryTitle: "Geheugen in deze chat",
     memoryLabel: "Geheugen gebruiken",
     memoryThreadDisabled: "Het geheugen staat uit.",
@@ -2785,6 +2804,9 @@ export const nl = {
         performanceEstimate:
           "Reken op minuten per denoisingstap: een clip van 5 frames op 832x480 van Wan2.1 1.3B met 3 stappen duurde ongeveer 4 minuten op 16 CPU-threads, en een volledige clip met standaardinstellingen kan uren duren.",
         confirmAction: "Toch inschakelen",
+        claudeAgent: "Claude Agent (experimenteel)",
+        claudeAgentForcedOnByEnv: "Ingeschakeld door UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Uitgeschakeld door UNSLOTH_CLAUDE_AGENT.",
         loadError: "Kan de instellingen voor de ontwikkelaarsmodus niet laden.",
         saveError:
           "Kan de instellingen voor de ontwikkelaarsmodus niet opslaan.",
@@ -3027,7 +3049,7 @@ export const nl = {
         speedLimitDescription:
           "Geen limiet zolang er geen waarde is ingesteld. Een beperkte download gebruikt HTTPS.",
         speedLimitNoLimit: "Geen limiet",
-        speedLimitInvalid: "Voer een getal in Mbit/s in of laat het veld leeg.",
+        speedLimitInvalid: "Voer een getal in {unit} in of laat het veld leeg.",
         speedLimitUsesHttps: "Zolang er een snelheidslimiet is ingesteld, gebruiken downloads HTTPS. Bestanden groter dan 50 GB gebruiken nog steeds Xet, zonder de limiet.",
       },
       uploads: {
@@ -3948,6 +3970,10 @@ export const nl = {
       configurationFlagsSuffix: "voor flags.",
       modelNote:
         "Claude Code en Codex vereisen een GGUF-model dat door llama-server wordt aangeboden, of een MLX-model. Andere agents kunnen ook modellen op basis van Transformers gebruiken; verwijder --model om het model te gebruiken dat al in Unsloth is geladen.",
+      health: {
+        notDetected: "Niet gedetecteerd",
+        terminal: "Controleer de instellingen van {agent} in de terminal.",
+      },
       subagent: {
         title: "Een lokaal model als subagent gebruiken",
         description:
@@ -3957,7 +3983,7 @@ export const nl = {
         usagePrompt: "Typ daarna in {agent}:",
         copyUsagePrompt: "Gebruiksprompt voor subagent kopiëren",
         defaultPrompt:
-          "Start een lokale agent om deze functie te implementeren.",
+          "Vraag een lokale agent om uit te leggen hoe deze functie werkt.",
         opencodePrompt: "@unsloth zoek de oorzaak van deze mislukte test",
       },
       quickstart: {
@@ -3998,7 +4024,7 @@ export const nl = {
           "De agent starten, of alleen de opdracht en omgeving weergeven.",
         persist: "Door Unsloth beheerde agentopslag bewaren tussen runs.",
         asSubagent:
-          "Houd de bovenliggende agent op zijn huidige model en registreer Unsloth als lokale subagent (Claude Code, Codex, OpenCode en Pi).",
+          "Houd de bovenliggende agent op zijn huidige model en registreer Unsloth als lokale subagent (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode en Pi).",
         apiKey: "Geef je Unsloth-API-sleutel op (of stel UNSLOTH_API_KEY in).",
         reasoning:
           "Redeneren gebruiken in de chat: aan, uit of automatisch. Automatisch volgt het chatsjabloon van het model, wat meestal aan betekent.",
@@ -4015,6 +4041,14 @@ export const nl = {
         title: "Agentargumenten doorgeven",
         description:
           "Argumenten na de Unsloth-flags worden doorgestuurd naar de agent zelf, zodat eigen opdrachten zoals resume blijven werken:",
+      },
+      claudeDesktop: {
+        description:
+          "Gebruik je geladen model in de Claude Desktop-app. Bij verbinden wordt Claude opnieuw gestart.",
+        disconnect: "Verbinding verbreken",
+        quitBody:
+          "Het moet afsluiten om te wisselen. Alles wat je niet hebt verzonden gaat verloren.",
+        quitTitle: "Claude Desktop is geopend",
       },
       dryRun: {
         title: "Voorbeeld zonder starten",
@@ -4199,6 +4233,9 @@ export const nl = {
         "Oudere beurten worden naar een doorzoekbaar archief verplaatst wanneer een chat zijn context vult.",
       autoCompactKeywords:
         "comprimeren compressie automatisch comprimeren contextvenster afkappen doorlopend checkpoint ruimte archief ophalen terughalen rag zoeken compaction compact auto-compact context window truncate archive retrieval recall search",
+      autoCompactAt: "Automatisch comprimeren bij",
+      autoCompactAtDescription:
+        "Voor modellen en chats zonder eigen instelling. Lager houdt chats lichter.",
       keepRunningWhenTabClosed: "Doorgaan nadat het tabblad is gesloten",
       keepRunningWhenTabClosedDescription:
         "Antwoorden, zoeken op het web en Diepgaand onderzoek gaan door op de server nadat het tabblad is gesloten. Schakel dit uit om ze in plaats daarvan te stoppen.",
@@ -4285,6 +4322,9 @@ export const nl = {
         visibility: "Toolaanroepen",
         visibilityDescription:
           "Hoe toolactiviteit wordt geopend. Je kunt elke aanroep nog steeds zelf uit- of samenvouwen.",
+        followUpQuestions: "Vervolgvragen",
+        followUpQuestionsDescription:
+          "Laat het model een korte meerkeuzevraag stellen als een verzoek onduidelijk is.",
         foldIntoThinking: "Toolaanroepen groeperen onder Denken",
         foldIntoThinkingDescription:
           "De toolaanroepen van een beurt in het Denken-blok tonen in plaats van op eigen rijen.",
@@ -7852,8 +7892,48 @@ export const nl = {
     update: "Bijwerken",
     undo: "Ongedaan maken",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Experimenteel",
+    intro: "Gebruik Claude Code met een API-sleutel of cloudprovider.",
+    turnOn: "Inschakelen",
+    turningOn: "Inschakelen...",
+    forcedOff: "Uitgeschakeld door UNSLOTH_CLAUDE_AGENT.",
+    checking: "Claude Code controleren...",
+    ready: "Gereed",
+    notReady: "Claude Code is niet klaar",
+    stepInstall: "Claude Code installeren",
+    stepInstallHelp: "Voer uit in een terminal.",
+    stepInstallNpm: "Of met Node.js:",
+    stepInstallOther: "Andere installatiemethoden",
+    stepSignIn: "Provider instellen",
+    stepSignInHelp: "Stel de inloggegevens in voordat je Studio start.",
+    stepCheck: "Opnieuw controleren",
+    stepCheckHelp: "Wordt opnieuw gecontroleerd als je terugkomt.",
+    sdkMissing: "De Claude Agent SDK ontbreekt.",
+    sdkManual: "Of installeer hem handmatig:",
+    install: "Installeren",
+    installing: "Installeren...",
+    checkFailed: "Kan Claude Code niet controleren.",
+    checkAgain: "Opnieuw controleren",
+    models: "Modellen",
+    modelsSelected: "{count} geselecteerd",
+    moreModels: "Meer modellen",
+    advanced: "Geavanceerd",
+    extraModels: "Nog een model-ID toevoegen",
+    extraModelsHelp: "Eén per regel.",
+    maxTokens: "Limiet voor Max Tokens",
+    maxTokensHelp: "Laat leeg voor de limiet van elk model.",
+    connect: "Verbinden",
+    save: "Verbinding opslaan",
+    cancel: "Annuleren",
+    pickModel: "Kies minstens één model.",
+    copy: "Kopiëren",
+    copied: "Gekopieerd",
+  },
   generationStats: {
     working: "Bezig...",
+    startingClaude: "Claude starten...",
     processingPrompt: "Prompt verwerken {percent}%",
     compactingContext: "Context comprimeren...",
     timeLeft: "nog {eta}",

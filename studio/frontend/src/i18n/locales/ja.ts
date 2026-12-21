@@ -647,6 +647,12 @@ export const ja = {
     readOnly: "{path} (読み取り専用)",
     writable: "{path} (書き込み可)",
   },
+  askUser: {
+    label: "質問",
+    typeOwn: "または自分で回答を入力",
+    skip: "スキップ",
+    skipMessage: "スキップ、おまかせします",
+  },
   computerUse: {
     label: "コンピュータ操作",
     pill: "コンピュータ",
@@ -912,6 +918,19 @@ export const ja = {
     availableBeforeCompaction: "圧縮前の空き",
     deferredMcp: "後から読み込む MCP ツール",
     connectors: "MCP 接続",
+    autoCompact: {
+      title: "自動圧縮のしきい値",
+      auto: "自動",
+      inherited: "デフォルト · {value}",
+      help: "低いほどチャットが軽くなります。古いメッセージが早く圧縮されます。",
+      untilCompact: "自動圧縮まで {tokens}",
+      compactsNext: "次のメッセージで圧縮されます",
+      compact: "圧縮",
+      wouldCompactNow: "今すぐ圧縮されます",
+      appliesTo: "適用範囲",
+      thisChat: "このチャットのみ",
+      useForNewChats: "このモデルで常に",
+    },
     memoryTitle: "このチャットのメモリ",
     memoryLabel: "メモリを使用",
     memoryThreadDisabled: "メモリはオフです。",
@@ -2562,6 +2581,9 @@ export const ja = {
         ramUnknown: "最小の動画モデルは CPU で約 {min} GB の RAM が必要で、より大きなモデルはさらに多くを必要とします。",
         performanceEstimate: "ノイズ除去 1 ステップあたり数分かかります。Wan2.1 1.3B で 3 ステップ、5 フレームの 832x480 クリップは 16 CPU スレッドで約 4 分かかり、デフォルト設定のフルレングスのクリップでは数時間かかることがあります。",
         confirmAction: "それでも有効にする",
+        claudeAgent: "Claude Agent (実験的)",
+        claudeAgentForcedOnByEnv: "UNSLOTH_CLAUDE_AGENT によりオンになっています。",
+        claudeAgentForcedOffByEnv: "UNSLOTH_CLAUDE_AGENT によりオフになっています。",
         loadError: "開発者モードの設定を読み込めませんでした。",
         saveError: "開発者モードの設定を保存できませんでした。",
       },
@@ -2767,7 +2789,7 @@ export const ja = {
         speedLimitDescription:
           "値を設定しない限り制限はありません。制限中のダウンロードは HTTPS を使用します。",
         speedLimitNoLimit: "制限なし",
-        speedLimitInvalid: "Mbit/s の数値を入力するか、空欄のままにしてください。",
+        speedLimitInvalid: "{unit} の数値を入力するか、空欄のままにしてください。",
         speedLimitUsesHttps: "速度制限が設定されている間、ダウンロードは HTTPS を使用します。50 GB を超えるファイルは引き続き Xet を使用し、制限は適用されません。",
       },
       uploads: {
@@ -3647,6 +3669,10 @@ export const ja = {
       configurationFlagsSuffix: "を参照してください。",
       modelNote:
         "Claude Code と Codex には、llama-server が提供する GGUF モデルか MLX モデルが必要です。他のエージェントは transformers ベースのモデルも利用できます。Unsloth に読み込み済みのモデルを使うには --model を外してください。",
+      health: {
+        notDetected: "未検出",
+        terminal: "ターミナルで {agent} の設定を確認します。",
+      },
       subagent: {
         title: "ローカルモデルをサブエージェントとして使う",
         description:
@@ -3656,7 +3682,7 @@ export const ja = {
         usagePrompt: "続いて {agent} で次のように入力します:",
         copyUsagePrompt: "サブエージェントの利用プロンプトをコピー",
         defaultPrompt:
-          "ローカルエージェントを起動して、この関数を実装してください。",
+          "ローカルエージェントにこの関数の仕組みを説明してもらってください。",
         opencodePrompt: "@unsloth このテスト失敗の原因を調べて",
       },
       quickstart: {
@@ -3697,7 +3723,7 @@ export const ja = {
         persist:
           "Unsloth が管理するエージェントのストレージを実行間で保持します。",
         asSubagent:
-          "親エージェントを現在のモデルのままにし、Unsloth をローカルのサブエージェントとして登録します (Claude Code、Codex、OpenCode、Pi)。",
+          "親エージェントを現在のモデルのままにし、Unsloth をローカルのサブエージェントとして登録します (Claude Code、Codex、OpenClaw、Hermes、DeepSeek Harness、Mistral Vibe、OpenCode、Pi)。",
         apiKey:
           "Unsloth の API キーを指定します (または UNSLOTH_API_KEY を設定)。",
         reasoning:
@@ -3716,6 +3742,14 @@ export const ja = {
         title: "エージェントへの引数の受け渡し",
         description:
           "Unsloth のフラグより後ろの引数はエージェント自身へ転送されるため、resume のようなネイティブコマンドもそのまま使えます:",
+      },
+      claudeDesktop: {
+        description:
+          "読み込んだモデルを Claude Desktop アプリで使用します。接続すると Claude が再起動します。",
+        disconnect: "接続解除",
+        quitBody:
+          "切り替えるには終了する必要があります。未送信の内容は失われます。",
+        quitTitle: "Claude Desktop が開いています",
       },
       dryRun: {
         title: "起動せずに内容を確認する",
@@ -3883,6 +3917,9 @@ export const ja = {
         "チャットの文脈が満杯になると、古いターンは検索可能なアーカイブに移ります。",
       autoCompactKeywords:
         "圧縮 自動圧縮 コンテキスト ウィンドウ 切り詰め スライディング チェックポイント 余裕 アーカイブ 検索 取得 compaction rolling headroom archive retrieval rag",
+      autoCompactAt: "自動圧縮のしきい値",
+      autoCompactAtDescription:
+        "独自の設定がないモデルとチャットに適用。低いほどチャットが軽くなります。",
       keepRunningWhenTabClosed: "タブを閉じた後も実行を続ける",
       keepRunningWhenTabClosedDescription:
         "タブを閉じた後も、応答、ウェブ検索、Deep Research はサーバーで続行されます。オフにすると代わりに停止します。",
@@ -3959,6 +3996,9 @@ export const ja = {
         visibility: "ツール呼び出し",
         visibilityDescription:
           "ツールの動作の開き方。個々の呼び出しは手動で展開・折りたたみできます。",
+        followUpQuestions: "確認の質問",
+        followUpQuestionsDescription:
+          "依頼があいまいなとき、モデルが選択式の短い質問をできるようにします。",
         foldIntoThinking: "ツール呼び出しを思考にまとめる",
         foldIntoThinkingDescription:
           "そのターンのツール呼び出しを独立した行ではなく思考ブロック内に表示します。",
@@ -7324,8 +7364,48 @@ export const ja = {
     update: "更新",
     undo: "元に戻す",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "実験的",
+    intro: "API キーまたはクラウドプロバイダーで Claude Code を使います。",
+    turnOn: "オンにする",
+    turningOn: "オンにしています...",
+    forcedOff: "UNSLOTH_CLAUDE_AGENT によりオフになっています。",
+    checking: "Claude Code を確認しています...",
+    ready: "準備完了",
+    notReady: "Claude Code の準備ができていません",
+    stepInstall: "Claude Code をインストール",
+    stepInstallHelp: "ターミナルで実行してください。",
+    stepInstallNpm: "または Node.js を使う場合:",
+    stepInstallOther: "その他のインストール方法",
+    stepSignIn: "プロバイダーを設定",
+    stepSignInHelp: "Studio の起動前に認証情報を設定してください。",
+    stepCheck: "もう一度確認",
+    stepCheckHelp: "戻ると再確認します。",
+    sdkMissing: "Claude Agent SDK がありません。",
+    sdkManual: "または手動でインストール:",
+    install: "インストール",
+    installing: "インストールしています...",
+    checkFailed: "Claude Code を確認できませんでした。",
+    checkAgain: "もう一度確認",
+    models: "モデル",
+    modelsSelected: "{count} 件選択中",
+    moreModels: "その他のモデル",
+    advanced: "詳細設定",
+    extraModels: "別のモデル ID を追加",
+    extraModelsHelp: "1 行に 1 つ。",
+    maxTokens: "Max Tokens の上限",
+    maxTokensHelp: "空欄にすると各モデルの上限を使用します。",
+    connect: "接続",
+    save: "接続を保存",
+    cancel: "キャンセル",
+    pickModel: "モデルを 1 つ以上選択してください。",
+    copy: "コピー",
+    copied: "コピーしました",
+  },
   generationStats: {
     working: "処理中...",
+    startingClaude: "Claude を起動中...",
     processingPrompt: "プロンプトを処理中 {percent}%",
     compactingContext: "コンテキストを圧縮中...",
     timeLeft: "残り {eta}",

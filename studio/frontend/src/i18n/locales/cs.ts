@@ -708,6 +708,12 @@ export const cs = {
     readOnly: "{path} (jen čtení)",
     writable: "{path} (zápis)",
   },
+  askUser: {
+    label: "Otázka",
+    typeOwn: "Nebo napište vlastní odpověď",
+    skip: "Přeskočit",
+    skipMessage: "Přeskoč, rozhodni sám",
+  },
   computerUse: {
     label: "Ovládání počítače",
     pill: "Počítač",
@@ -1010,6 +1016,19 @@ export const cs = {
     availableBeforeCompaction: "Volné před zhuštěním",
     deferredMcp: "Odložené nástroje MCP",
     connectors: "Připojení MCP",
+    autoCompact: {
+      title: "Automaticky zhušťovat při",
+      auto: "Automaticky",
+      inherited: "Výchozí · {value}",
+      help: "Nižší hodnota udrží chaty lehčí. Starší zprávy se zhustí dříve.",
+      untilCompact: "{tokens} do automatického zhuštění",
+      compactsNext: "Zhustí se při další zprávě",
+      compact: "Zkomprimovat",
+      wouldCompactNow: "Zhustí se hned",
+      appliesTo: "Platí pro",
+      thisChat: "Jen tento chat",
+      useForNewChats: "Vždy pro tento model",
+    },
     memoryTitle: "Paměť v tomto chatu",
     memoryLabel: "Používat paměť",
     memoryThreadDisabled: "Paměť je vypnutá.",
@@ -2767,6 +2786,9 @@ export const cs = {
         performanceEstimate:
           "Počítejte s minutami na každý krok odšumování: 5snímkový klip 832x480 z modelu Wan2.1 1.3B se 3 kroky trval na 16 vláknech CPU asi 4 minuty a klip plné délky s výchozím nastavením může trvat hodiny.",
         confirmAction: "Přesto zapnout",
+        claudeAgent: "Claude Agent (experimentální)",
+        claudeAgentForcedOnByEnv: "Zapnuto přes UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Vypnuto přes UNSLOTH_CLAUDE_AGENT.",
         loadError: "Nastavení vývojářského režimu se nepodařilo načíst.",
         saveError: "Nastavení vývojářského režimu se nepodařilo uložit.",
       },
@@ -3007,7 +3029,7 @@ export const cs = {
         speedLimitDescription:
           "Bez limitu, dokud nezadáte hodnotu. Omezené stahování používá HTTPS.",
         speedLimitNoLimit: "Bez limitu",
-        speedLimitInvalid: "Zadejte počet Mbit/s nebo nechte pole prázdné.",
+        speedLimitInvalid: "Zadejte počet {unit} nebo nechte pole prázdné.",
         speedLimitUsesHttps: "Když je nastaven limit rychlosti, stahování používá HTTPS. Soubory nad 50 GB stále používají Xet, bez limitu.",
       },
       uploads: {
@@ -3927,6 +3949,10 @@ export const cs = {
       configurationFlagsSuffix: "s popisem příznaků.",
       modelNote:
         "Claude Code a Codex vyžadují model GGUF obsluhovaný přes llama-server nebo model MLX. Ostatní agenti mohou používat i modely založené na transformers; odeberte --model, chcete-li použít model, který je už načtený v Unsloth.",
+      health: {
+        notDetected: "Nenalezeno",
+        terminal: "Zkontrolujte nastavení {agent} v terminálu.",
+      },
       subagent: {
         title: "Použít místní model jako subagenta",
         description:
@@ -3935,7 +3961,7 @@ export const cs = {
         copySetupCommand: "Kopírovat příkaz pro nastavení subagenta",
         usagePrompt: "Pak v agentovi {agent} napište:",
         copyUsagePrompt: "Kopírovat prompt pro použití subagenta",
-        defaultPrompt: "Spusť místního agenta, který implementuje tuto funkci.",
+        defaultPrompt: "Požádej místního agenta o vysvětlení této funkce.",
         opencodePrompt: "@unsloth najdi příčinu tohoto selhání testu",
       },
       quickstart: {
@@ -3974,7 +4000,7 @@ export const cs = {
         persist:
           "Zachovat úložiště agenta spravované aplikací Unsloth mezi běhy.",
         asSubagent:
-          "Ponechat nadřazeného agenta na jeho současném modelu a zaregistrovat Unsloth jako místního subagenta (Claude Code, Codex, OpenCode a Pi).",
+          "Ponechat nadřazeného agenta na jeho současném modelu a zaregistrovat Unsloth jako místního subagenta (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode a Pi).",
         apiKey: "Zadat váš klíč API Unsloth (nebo nastavit UNSLOTH_API_KEY).",
         reasoning:
           "Používat v chatu uvažování: on, off nebo auto. Auto se řídí šablonou chatu modelu, což obvykle znamená zapnuto.",
@@ -3991,6 +4017,14 @@ export const cs = {
         title: "Předávání argumentů agentovi",
         description:
           "Argumenty za příznaky Unsloth se předají samotnému agentovi, takže nativní příkazy jako resume fungují i nadále:",
+      },
+      claudeDesktop: {
+        description:
+          "Používejte načtený model v aplikaci Claude Desktop. Připojení restartuje Claude.",
+        disconnect: "Odpojit",
+        quitBody:
+          "Pro přepnutí se musí ukončit. Vše, co jste neodeslali, bude ztraceno.",
+        quitTitle: "Claude Desktop je otevřený",
       },
       dryRun: {
         title: "Náhled bez spuštění",
@@ -4175,6 +4209,9 @@ export const cs = {
         "Když chat zaplní svůj kontext, starší výměny se přesunou do prohledávatelného archivu.",
       autoCompactKeywords:
         "komprimace komprimovat zhuštění kontextové okno zkrátit archiv vyhledávání compaction compact auto-compact context window truncate rolling checkpoint headroom archive retrieval recall rag search",
+      autoCompactAt: "Automaticky zhušťovat při",
+      autoCompactAtDescription:
+        "Pro modely a chaty bez vlastního nastavení. Nižší hodnota udrží chaty lehčí.",
       keepRunningWhenTabClosed: "Pokračovat i po zavření karty",
       keepRunningWhenTabClosedDescription:
         "Odpovědi, vyhledávání na webu a Hloubkový výzkum pokračují po zavření karty na serveru. Vypnutím je místo toho zastavíte.",
@@ -4259,6 +4296,9 @@ export const cs = {
         visibility: "Volání nástrojů",
         visibilityDescription:
           "Jak se aktivita nástrojů otevírá. Jakékoli volání můžete i tak sami rozbalit nebo sbalit.",
+        followUpQuestions: "Doplňující otázky",
+        followUpQuestionsDescription:
+          "Povolit modelu položit rychlou otázku s výběrem možností, když je požadavek nejasný.",
         foldIntoThinking: "Seskupit volání nástrojů pod Přemýšlení",
         foldIntoThinkingDescription:
           "Zobrazovat volání nástrojů dané odpovědi uvnitř jeho bloku Přemýšlení místo na samostatných řádcích.",
@@ -7815,8 +7855,48 @@ export const cs = {
     update: "Aktualizovat",
     undo: "Vrátit zpět",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Experimentální",
+    intro: "Používejte Claude Code s klíčem API nebo poskytovatelem cloudu.",
+    turnOn: "Zapnout",
+    turningOn: "Zapínání...",
+    forcedOff: "Vypnuto přes UNSLOTH_CLAUDE_AGENT.",
+    checking: "Kontrola Claude Code...",
+    ready: "Připraveno",
+    notReady: "Claude Code není připraven",
+    stepInstall: "Nainstalujte Claude Code",
+    stepInstallHelp: "Spusťte v terminálu.",
+    stepInstallNpm: "Nebo pomocí Node.js:",
+    stepInstallOther: "Další způsoby instalace",
+    stepSignIn: "Nastavit poskytovatele",
+    stepSignInHelp: "Před spuštěním Studia nastavte přihlašovací údaje.",
+    stepCheck: "Zkontrolovat znovu",
+    stepCheckHelp: "Po návratu se znovu zkontroluje.",
+    sdkMissing: "Chybí Claude Agent SDK.",
+    sdkManual: "Nebo ho nainstalujte ručně:",
+    install: "Nainstalovat",
+    installing: "Instalace...",
+    checkFailed: "Claude Code se nepodařilo zkontrolovat.",
+    checkAgain: "Zkontrolovat znovu",
+    models: "Modely",
+    modelsSelected: "Vybráno: {count}",
+    moreModels: "Další modely",
+    advanced: "Pokročilé",
+    extraModels: "Přidat další ID modelu",
+    extraModelsHelp: "Jeden na řádek.",
+    maxTokens: "Limit Max Tokens",
+    maxTokensHelp: "Ponechte prázdné pro limit každého modelu.",
+    connect: "Připojit",
+    save: "Uložit připojení",
+    cancel: "Zrušit",
+    pickModel: "Vyberte alespoň jeden model.",
+    copy: "Kopírovat",
+    copied: "Zkopírováno",
+  },
   generationStats: {
     working: "Probíhá zpracování...",
+    startingClaude: "Spouštění Claude...",
     processingPrompt: "Zpracování promptu {percent} %",
     compactingContext: "Zhušťování kontextu...",
     timeLeft: "zbývá {eta}",

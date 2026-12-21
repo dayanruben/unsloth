@@ -12,11 +12,14 @@ import { restoreDisplacedChatModel, speakerModelRun } from "@/features/character
 import { assistantMcpServerIds } from "@/features/characters/assistant-mcp";
 import type { ModelStamp } from "../model-switch";
 import { estimateTokenCount } from "@/lib/estimate-tokens";
+import { ASK_USER_TOOL_NAME, askUserSkipped } from "../utils/ask-user";
+import { useChatPreferencesStore } from "../stores/chat-preferences-store";
 import { hasChatFullAccess, withChatFullAccess } from "../utils/chat-full-access";
 import { notifyChatImageToolSettled } from "./chat-image-tool-events";
 
 import { attachedMediaUnavailableReason } from "../lib/attached-media-gate";
 import { readGenerationProgress } from "../lib/generation-progress";
+import { connectionModelLabel } from "../claude-agent";
 import { externalModelLabel } from "../lib/external-model-label";
 import { mlxRuntimeStateFrom } from "../lib/mlx-runtime-state";
 import { minPSamplingPayload } from "../lib/min-p-policy";
@@ -169,10 +172,17 @@ import { contextUsageReasoningKey } from "../utils/context-usage-reasoning";
 import {
   apiCompactionRequestFields,
   autoCompactPercentForModel,
+  effectiveAutoCompactPercent,
   ggufCompactionRequestFields,
 } from "../utils/auto-compaction";
 import { tabCloseRunFields } from "../utils/keep-running-when-tab-closed";
-import { localCompactionFields, localSamplingFields } from "../utils/local-request-fields";
+import {
+  chatAutoCompactPercent,
+  localAutoCompactPercent,
+  localCompactionFields,
+  modelAutoCompactPercent,
+  localSamplingFields,
+} from "../utils/local-request-fields";
 import { resolveModelCatalogEntry } from "../model-catalog";
 import { prepareComparePaneRun } from "../compare-run-ownership";
 import {
@@ -213,6 +223,7 @@ import {
 import type { ChatModelAdapter } from "@assistant-ui/react";
 import { parsePartialJsonObject } from "assistant-stream/utils";
 import {
+  CLAUDE_AGENT_PROVIDER_TYPE,
   externalModelTakesVideo,
   isExternalModelId,
   isPromptCacheTtl,
@@ -419,6 +430,7 @@ import {
   getStoredChatThreadReadResult,
   getStoredChatProject,
   isThreadIncognito,
+  noteStoppedByUser,
   listStoredChatThreads,
   listStoredChatMessages,
   saveStoredChatMessage,
@@ -576,6 +588,16 @@ import {
   offloadCountsFrom,
   offloadWarning,
 } from "../lib/partial-offload";
+
+function askUserTool(messages: Parameters<typeof userTexts>[0], interactive = true): string[] {
+  if (!interactive || !useChatPreferencesStore.getState().followUpQuestions) return [];
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role !== "user") continue;
+    if (askUserSkipped(messageText(messages[i].content), translate("askUser.skipMessage"))) return [];
+    break;
+  }
+  return [ASK_USER_TOOL_NAME];
+}
 
 /** A dropped connection no longer ends the server's reply, so Stop ends it by stream id. */
 function resumableLegacyStream(): { id: string; stop: () => void } {
@@ -2562,6 +2584,7 @@ export async function buildLocalTokenCountExtras(
   threadId: string | undefined,
   messages: readonly { role?: string; content?: unknown }[] = [],
   rolling = false,
+  rawMessages = messages,
 ): Promise<Record<string, unknown>> {
   const state = useChatRuntimeStore.getState();
   const {
@@ -2588,7 +2611,7 @@ export async function buildLocalTokenCountExtras(
   const threadField = {
     ...(threadId ? { thread_id: threadId } : {}),
     max_tokens: state.params.maxTokens,
-    ...localCompactionFields(state, rolling),
+    ...localCompactionFields(state, rolling, threadId),
   };
   if (!supportsTools) {
     return {
@@ -2661,6 +2684,7 @@ export async function buildLocalTokenCountExtras(
       ...browserTools,
       ...computerTools,
       ...localMediaTools,
+      ...askUserTool(rawMessages),
     ],
     mcp_enabled: mcpEnabledForChat,
     ...mcpServerScope(threadId, state.mcpChatServerIds),
@@ -6712,6 +6736,7 @@ export function createOpenAIStreamAdapter(
       // Declared above the live metadata that reads it, or it is in its temporal dead zone.
       let contextWindowExceeded = false;
       let quoteCut = false;
+      let reasoningCheckpoint: boolean | undefined;
       // Provisional reason per yield since aborts skip terminal yields; a reported window outranks it.
       const liveCustom = () => ({
         modelStamp,
@@ -7350,6 +7375,7 @@ export function createOpenAIStreamAdapter(
         generationStopRequested = true;
         // Override the provisional reason so a deliberate Stop persists as cancelled.
         incompleteReason = "cancelled";
+        noteStoppedByUser(unstable_assistantMessageId);
         const stopPlan = chatGenerationStopPlan(
           generationDecision,
           generationRunId,
@@ -7419,7 +7445,7 @@ export function createOpenAIStreamAdapter(
           modelId: params.checkpoint,
           modelLabel:
             (isExternalRequest || responseModelId !== params.checkpoint
-              ? responseModelId
+              ? connectionModelLabel(externalProvider?.providerType, responseModelId)
               : selectedModelSummary?.name || responseModelId) ||
             params.checkpoint ||
             "Unknown model",
@@ -7622,9 +7648,14 @@ export function createOpenAIStreamAdapter(
               ...(externalCapabilities?.topP !== false && params.topP < 1
                 ? { top_p: params.topP }
                 : {}),
-              ...(externalMaxTokens == null
-                ? {}
-                : { max_tokens: externalMaxTokens }),
+              // Claude Code is a hard cap shared with thinking, so only a limit saved on the connection applies.
+              ...(externalProvider?.providerType === CLAUDE_AGENT_PROVIDER_TYPE
+                ? externalProvider.maxOutputTokens
+                  ? { max_tokens: externalProvider.maxOutputTokens }
+                  : {}
+                : externalMaxTokens == null
+                  ? {}
+                  : { max_tokens: externalMaxTokens }),
 
               ...(externalCapabilities?.topK ? { top_k: params.topK } : {}),
               ...(externalCapabilities?.minP
@@ -7670,6 +7701,7 @@ export function createOpenAIStreamAdapter(
                         : []),
                       ...(webFetchEnabledForThisTurn ? ["web_fetch"] : []),
                       ...hostedCodeToolsForThisTurn,
+                      ...askUserTool(messages, !options.pairId && !queuedRunSettings),
                     ],
                     mcp_enabled: mcpEnabledForChat,
                     ...mcpServerScope(resolvedThreadId, runtime.mcpChatServerIds, createImageServerId, mcpPillOn),
@@ -7770,9 +7802,11 @@ export function createOpenAIStreamAdapter(
                 )?.contextLength,
                 compactionMode: externalProvider.compactionMode,
                 autoCompactTokens: externalProvider.autoCompactTokens,
-                autoCompactPercent: autoCompactPercentForModel(
-                  externalProvider,
-                  externalModelId,
+                autoCompactPercent: effectiveAutoCompactPercent(
+                  chatAutoCompactPercent(runtime, resolvedThreadId),
+                  modelAutoCompactPercent(runtime, runtime.params.checkpoint),
+                  autoCompactPercentForModel(externalProvider, externalModelId),
+                  runtime.autoCompactPercent,
                 ),
                 compactNow,
               }),
@@ -7844,6 +7878,7 @@ export function createOpenAIStreamAdapter(
               autoCompactEnabled: runtime.autoCompactEnabled,
               rolling: characterRun != null,
               compactNow,
+              percent: localAutoCompactPercent(runtime, resolvedThreadId),
             }),
             ...localSamplingFields(params),
             max_tokens: params.maxTokens,
@@ -7910,6 +7945,7 @@ export function createOpenAIStreamAdapter(
                     ...browserTools,
                     ...computerTools,
                     ...localMediaTools,
+                    ...askUserTool(messages, !options.pairId && !queuedRunSettings),
                   ],
                   mcp_enabled: mcpEnabledForChat,
                   ...mcpServerScope(resolvedThreadId, runtime.mcpChatServerIds, createImageServerId, mcpPillOn),
@@ -8079,6 +8115,7 @@ export function createOpenAIStreamAdapter(
               const lengthCheck = createReasoningOnlyLengthCheck({
                 cap: requestPayload.max_tokens ?? null,
                 contextLength: servedContextLength,
+                local: !isExternalRequest,
                 kvCacheHint,
               });
               try {
@@ -8150,8 +8187,22 @@ export function createOpenAIStreamAdapter(
             const canPublish = createStreamPublishGate();
             deferLiveArgsParse = () => canPublish.hold();
             const stream = withTrailingPublish(sourceStream, canPublish);
+            // Each Claude Agent reply starts a `claude` process, which takes a few seconds.
+            let claudeStarting =
+              externalProvider?.providerType === CLAUDE_AGENT_PROVIDER_TYPE;
+            if (claudeStarting) {
+              runtime.setLiveStarting(liveThreadKey(serverCancel), true);
+            }
 
             for await (const chunk of stream) {
+              if (
+                claudeStarting &&
+                chunk !== TRAILING_PUBLISH &&
+                Array.isArray((chunk as { choices?: unknown }).choices)
+              ) {
+                claudeStarting = false;
+                runtime.setLiveStarting(liveThreadKey(serverCancel), false);
+              }
               if (chunk === TRAILING_PUBLISH) {
                 if (canPublish(streamedChars)) {
                   yield {
@@ -8949,6 +9000,7 @@ export function createOpenAIStreamAdapter(
               // Latched, not read off the last chunk: a provider can send the terminal reason ahead of its usage chunk.
               if (chunk.choices?.[0]?.finish_reason === "length") {
                 incompleteReason = "length";
+                if (!isExternalRequest) reasoningCheckpoint = chunk.reasoning_checkpoint;
               } else if (chunk.choices?.[0]?.finish_reason) {
                 incompleteReason = null;
               }
@@ -9745,7 +9797,7 @@ export function createOpenAIStreamAdapter(
         ) {
           incompleteReason = "length";
         }
-        if (incompleteReason === "length") {
+        if (incompleteReason === "length" && !reasoningCheckpoint) {
           incompleteReason = lengthIncompleteReason(
             lengthStopCause({
               cap: requestedMaxTokens ?? null,
@@ -9906,6 +9958,7 @@ export function createOpenAIStreamAdapter(
 
               openaiCodexReasoning: codexReasoningLedger,
               openaiResponsesReasoning: openAIResponsesReasoningLedger,
+              reasoningCheckpoint,
               contextTruncation,
               compactionMarkers,
               providerCompaction,

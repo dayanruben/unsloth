@@ -646,6 +646,12 @@ export const hi = {
     readOnly: "{path} (केवल पढ़ने के लिए)",
     writable: "{path} (लिखने योग्य)",
   },
+  askUser: {
+    label: "प्रश्न",
+    typeOwn: "या अपना उत्तर लिखें",
+    skip: "छोड़ें",
+    skipMessage: "छोड़ें, आप तय करें",
+  },
   computerUse: {
     label: "कंप्यूटर उपयोग",
     pill: "कंप्यूटर",
@@ -912,6 +918,19 @@ export const hi = {
     availableBeforeCompaction: "संक्षेपण से पहले उपलब्ध",
     deferredMcp: "स्थगित MCP टूल",
     connectors: "MCP कनेक्शन",
+    autoCompact: {
+      title: "अपने आप कॉम्पैक्ट करने की सीमा",
+      auto: "ऑटो",
+      inherited: "डिफ़ॉल्ट · {value}",
+      help: "कम मान चैट को हल्का रखता है। पुराने संदेश जल्दी कॉम्पैक्ट होते हैं।",
+      untilCompact: "अपने आप कॉम्पैक्ट होने में {tokens} बाकी",
+      compactsNext: "अगले संदेश पर कॉम्पैक्ट होगा",
+      compact: "कॉम्पैक्ट करें",
+      wouldCompactNow: "अभी कॉम्पैक्ट होगा",
+      appliesTo: "इस पर लागू",
+      thisChat: "केवल यह चैट",
+      useForNewChats: "इस मॉडल के लिए हर बार",
+    },
     memoryTitle: "इस चैट की मेमोरी",
     memoryLabel: "मेमोरी का उपयोग करें",
     memoryThreadDisabled: "मेमोरी बंद है।",
@@ -2585,6 +2604,9 @@ export const hi = {
         ramUnknown: "सबसे छोटे वीडियो मॉडल को CPU पर लगभग {min} GB RAM चाहिए; बड़े मॉडलों को कहीं अधिक चाहिए।",
         performanceEstimate: "हर डीनॉइज़िंग स्टेप में कई मिनट लगने की अपेक्षा करें: Wan2.1 1.3B से 3 स्टेप पर 5-फ़्रेम 832x480 क्लिप में 16 CPU थ्रेड पर लगभग 4 मिनट लगे, और डिफ़ॉल्ट सेटिंग्स पर पूरी लंबाई की क्लिप में घंटों लग सकते हैं।",
         confirmAction: "फिर भी चालू करें",
+        claudeAgent: "Claude Agent (प्रायोगिक)",
+        claudeAgentForcedOnByEnv: "UNSLOTH_CLAUDE_AGENT द्वारा चालू किया गया।",
+        claudeAgentForcedOffByEnv: "UNSLOTH_CLAUDE_AGENT द्वारा बंद किया गया।",
         loadError: "डेवलपर मोड सेटिंग्स लोड करने में विफल।",
         saveError: "डेवलपर मोड सेटिंग्स सहेजने में विफल।",
       },
@@ -2793,7 +2815,7 @@ export const hi = {
         speedLimitDescription:
           "कोई सीमा नहीं जब तक कोई मान सेट न हो। सीमित डाउनलोड HTTPS का उपयोग करता है।",
         speedLimitNoLimit: "कोई सीमा नहीं",
-        speedLimitInvalid: "Mbit/s में कोई संख्या दर्ज करें या फ़ील्ड खाली छोड़ दें।",
+        speedLimitInvalid: "{unit} में कोई संख्या दर्ज करें या फ़ील्ड खाली छोड़ दें।",
         speedLimitUsesHttps: "जब तक गति सीमा सेट है, डाउनलोड HTTPS का उपयोग करते हैं। 50 GB से बड़ी फ़ाइलें अब भी बिना सीमा के Xet का उपयोग करती हैं।",
       },
       uploads: {
@@ -3686,6 +3708,10 @@ export const hi = {
       configurationFlagsSuffix: "देखें।",
       modelNote:
         "Claude Code और Codex को llama-server द्वारा सर्व किया गया GGUF मॉडल या MLX मॉडल चाहिए। दूसरे एजेंट Transformers-आधारित मॉडल भी उपयोग कर सकते हैं; Unsloth में पहले से लोड किए गए मॉडल का उपयोग करने के लिए --model हटा दें।",
+      health: {
+        notDetected: "नहीं मिला",
+        terminal: "टर्मिनल में {agent} का सेटअप जाँचें।",
+      },
       subagent: {
         title: "लोकल मॉडल को सबएजेंट के रूप में उपयोग करें",
         description:
@@ -3694,7 +3720,7 @@ export const hi = {
         copySetupCommand: "सबएजेंट सेटअप कमांड कॉपी करें",
         usagePrompt: "फिर {agent} में यह टाइप करें:",
         copyUsagePrompt: "सबएजेंट उपयोग प्रॉम्प्ट कॉपी करें",
-        defaultPrompt: "इस फ़ंक्शन को लागू करने के लिए एक लोकल एजेंट चलाओ।",
+        defaultPrompt: "किसी स्थानीय एजेंट से इस फ़ंक्शन का काम समझाने के लिए कहें।",
         opencodePrompt: "@unsloth इस टेस्ट के फेल होने की वजह ढूंढो",
       },
       quickstart: {
@@ -3733,7 +3759,7 @@ export const hi = {
         persist:
           "Unsloth द्वारा प्रबंधित एजेंट स्टोरेज को रनों के बीच बनाए रखता है।",
         asSubagent:
-          "मूल एजेंट को उसके मौजूदा मॉडल पर रखता है और Unsloth को लोकल सबएजेंट के रूप में दर्ज करता है (Claude Code, Codex, OpenCode और Pi)।",
+          "मूल एजेंट को उसके मौजूदा मॉडल पर रखता है और Unsloth को लोकल सबएजेंट के रूप में दर्ज करता है (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode और Pi)।",
         apiKey:
           "आपकी Unsloth API key लेता है (या UNSLOTH_API_KEY सेट करें)।",
         reasoning:
@@ -3752,6 +3778,14 @@ export const hi = {
         title: "एजेंट को आर्ग्युमेंट भेजना",
         description:
           "Unsloth के फ़्लैग के बाद दिए गए आर्ग्युमेंट सीधे एजेंट को भेजे जाते हैं, इसलिए resume जैसे एजेंट के अपने कमांड काम करते रहते हैं:",
+      },
+      claudeDesktop: {
+        description:
+          "Claude Desktop ऐप में अपना लोड किया गया मॉडल इस्तेमाल करें। कनेक्ट करने पर Claude फिर से शुरू होता है।",
+        disconnect: "डिस्कनेक्ट करें",
+        quitBody:
+          "बदलने के लिए इसे बंद करना होगा। जो कुछ आपने नहीं भेजा है वह खो जाएगा।",
+        quitTitle: "Claude Desktop खुला है",
       },
       dryRun: {
         title: "चलाए बिना देखें",
@@ -3921,6 +3955,9 @@ export const hi = {
         "चैट का कॉन्टेक्स्ट भरने पर पुराने टर्न खोजे जा सकने वाले आर्काइव में चले जाते हैं।",
       autoCompactKeywords:
         "कॉम्पैक्शन कॉम्पैक्ट कॉन्टेक्स्ट विंडो ट्रंकेट स्लाइडिंग चेकपॉइंट हेडरूम आर्काइव पुनर्प्राप्ति खोज compaction rolling checkpoint headroom archive retrieval rag",
+      autoCompactAt: "अपने आप कॉम्पैक्ट करने की सीमा",
+      autoCompactAtDescription:
+        "उन मॉडल और चैट के लिए जिनकी अपनी सेटिंग नहीं है। कम मान चैट को हल्का रखता है।",
       keepRunningWhenTabClosed: "टैब बंद होने के बाद भी चलते रहें",
       keepRunningWhenTabClosedDescription:
         "टैब बंद होने के बाद भी जवाब, वेब खोज और Deep Research सर्वर पर चलते रहते हैं। इसके बजाय उन्हें रोकने के लिए बंद करें।",
@@ -3997,6 +4034,9 @@ export const hi = {
         visibility: "टूल कॉल",
         visibilityDescription:
           "टूल गतिविधि कैसे खुलती है। आप किसी भी कॉल को खुद विस्तृत या संक्षिप्त कर सकते हैं।",
+        followUpQuestions: "अनुवर्ती प्रश्न",
+        followUpQuestionsDescription:
+          "अनुरोध अस्पष्ट होने पर मॉडल को एक छोटा बहुविकल्पीय प्रश्न पूछने दें।",
         foldIntoThinking: "टूल कॉल को थिंकिंग के अंतर्गत समूहित करें",
         foldIntoThinkingDescription:
           "किसी टर्न के टूल कॉल अलग पंक्तियों के बजाय उसके थिंकिंग ब्लॉक के भीतर दिखाएँ।",
@@ -7401,8 +7441,48 @@ export const hi = {
     update: "अपडेट करें",
     undo: "पूर्ववत करें",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "प्रायोगिक",
+    intro: "API कुंजी या क्लाउड प्रदाता के साथ Claude Code का इस्तेमाल करें।",
+    turnOn: "चालू करें",
+    turningOn: "चालू किया जा रहा है...",
+    forcedOff: "UNSLOTH_CLAUDE_AGENT द्वारा बंद किया गया।",
+    checking: "Claude Code की जाँच हो रही है...",
+    ready: "तैयार",
+    notReady: "Claude Code तैयार नहीं है",
+    stepInstall: "Claude Code इंस्टॉल करें",
+    stepInstallHelp: "टर्मिनल में चलाएँ।",
+    stepInstallNpm: "या Node.js से:",
+    stepInstallOther: "इंस्टॉल करने के अन्य तरीके",
+    stepSignIn: "प्रदाता सेट करें",
+    stepSignInHelp: "Studio शुरू करने से पहले क्रेडेंशियल सेट करें।",
+    stepCheck: "फिर से जाँचें",
+    stepCheckHelp: "वापस आने पर फिर से जाँचता है।",
+    sdkMissing: "Claude Agent SDK मौजूद नहीं है।",
+    sdkManual: "या इसे मैन्युअल रूप से इंस्टॉल करें:",
+    install: "इंस्टॉल करें",
+    installing: "इंस्टॉल हो रहा है...",
+    checkFailed: "Claude Code की जाँच नहीं हो सकी।",
+    checkAgain: "फिर से जाँचें",
+    models: "मॉडल",
+    modelsSelected: "{count} चुने गए",
+    moreModels: "और मॉडल",
+    advanced: "उन्नत",
+    extraModels: "एक और मॉडल ID जोड़ें",
+    extraModelsHelp: "हर लाइन में एक।",
+    maxTokens: "Max Tokens सीमा",
+    maxTokensHelp: "हर मॉडल की सीमा के लिए खाली छोड़ें।",
+    connect: "कनेक्ट करें",
+    save: "कनेक्शन सहेजें",
+    cancel: "रद्द करें",
+    pickModel: "कम से कम एक मॉडल चुनें।",
+    copy: "कॉपी करें",
+    copied: "कॉपी हो गया",
+  },
   generationStats: {
     working: "प्रक्रिया जारी है...",
+    startingClaude: "Claude शुरू हो रहा है...",
     processingPrompt: "प्रॉम्प्ट प्रोसेस हो रहा है {percent}%",
     compactingContext: "संदर्भ संक्षिप्त किया जा रहा है...",
     timeLeft: "{eta} बाकी",

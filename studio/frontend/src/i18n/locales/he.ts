@@ -666,6 +666,12 @@ export const he = {
     readOnly: "{path} (קריאה בלבד)",
     writable: "{path} (ניתן לכתיבה)",
   },
+  askUser: {
+    label: "שאלה",
+    typeOwn: "או הקלידו תשובה משלכם",
+    skip: "דלג",
+    skipMessage: "דלג, תחליט אתה",
+  },
   computerUse: {
     label: "שימוש במחשב",
     pill: "מחשב",
@@ -949,6 +955,19 @@ export const he = {
     availableBeforeCompaction: "פנוי לפני דחיסה",
     deferredMcp: "כלי MCP שנדחו",
     connectors: "חיבורי MCP",
+    autoCompact: {
+      title: "דחיסה אוטומטית ב-",
+      auto: "אוטומטי",
+      inherited: "ברירת מחדל · {value}",
+      help: "ערך נמוך יותר שומר על צ'אטים קלים יותר. הודעות ישנות נדחסות מוקדם יותר.",
+      untilCompact: "{tokens} עד לדחיסה אוטומטית",
+      compactsNext: "יידחס בהודעה הבאה",
+      compact: "כווץ",
+      wouldCompactNow: "יידחס עכשיו",
+      appliesTo: "חל על",
+      thisChat: "הצ'אט הזה בלבד",
+      useForNewChats: "תמיד עבור מודל זה",
+    },
     memoryTitle: "זיכרון בשיחה זו",
     memoryLabel: "שימוש בזיכרון",
     memoryThreadDisabled: "הזיכרון כבוי.",
@@ -2631,6 +2650,9 @@ export const he = {
         ramUnknown: "דגם הווידאו הקטן ביותר צריך כ-{min} GB של RAM על CPU; דגמים גדולים יותר צריכים הרבה יותר.",
         performanceEstimate: "צפה לדקות לכל שלב הסרת רעש: קליפ של 5 פריימים ב-832x480 מ-Wan2.1 1.3B עם 3 שלבים נמשך כ-4 דקות על 16 תהליכוני CPU, וקליפ באורך מלא בהגדרות ברירת המחדל עלול להימשך שעות.",
         confirmAction: "הפעל בכל זאת",
+        claudeAgent: "Claude Agent (ניסיוני)",
+        claudeAgentForcedOnByEnv: "הופעל על ידי UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "כובה על ידי UNSLOTH_CLAUDE_AGENT.",
         loadError: "טעינת הגדרות מצב המפתחים נכשלה.",
         saveError: "שמירת הגדרות מצב המפתחים נכשלה.",
       },
@@ -2857,7 +2879,7 @@ export const he = {
         speedLimitDescription:
           "ללא מגבלה אלא אם הוגדר ערך. הורדה מוגבלת משתמשת ב-HTTPS.",
         speedLimitNoLimit: "ללא מגבלה",
-        speedLimitInvalid: "הזינו מספר ב-Mbit/s או השאירו את השדה ריק.",
+        speedLimitInvalid: "הזינו מספר ב-{unit} או השאירו את השדה ריק.",
         speedLimitUsesHttps: "כל עוד מוגדרת מגבלת מהירות, ההורדות משתמשות ב-HTTPS. קבצים מעל 50GB עדיין משתמשים ב-Xet, ללא המגבלה.",
       },
       uploads: {
@@ -3742,6 +3764,10 @@ export const he = {
       configurationFlagsSuffix: "עבור דגלים.",
       modelNote:
         "Claude Code ו-Codex דורשים מודל GGUF המוגש על ידי llama-server, או מודל MLX. סוכנים אחרים יכולים להשתמש גם במודלים מבוססי Transformers; הסר את --model כדי להשתמש במודל שכבר טעון ב-Unsloth.",
+      health: {
+        notDetected: "לא זוהה",
+        terminal: "בדקו את הגדרות {agent} במסוף.",
+      },
       subagent: {
         title: "השתמש במודל מקומי כתת-סוכן",
         description:
@@ -3750,7 +3776,7 @@ export const he = {
         copySetupCommand: "העתק פקודת הגדרת תת-סוכן",
         usagePrompt: "לאחר מכן ב-{agent}, הקלד:",
         copyUsagePrompt: "העתק פרומפט שימוש בתת-סוכן",
-        defaultPrompt: "הפעל סוכן מקומי כדי לממש את הפונקציה הזו.",
+        defaultPrompt: "בקש מסוכן מקומי להסביר כיצד הפונקציה הזו עובדת.",
         opencodePrompt: "@unsloth מצא את הסיבה לכישלון הבדיקה הזו",
       },
       quickstart: {
@@ -3789,7 +3815,7 @@ export const he = {
         launch: "הפעל את הסוכן, או הדפס רק את הפקודה ומשתני הסביבה.",
         persist: "שמור את אחסון הסוכן המנוהל על ידי Unsloth בין הרצות.",
         asSubagent:
-          "השאר את סוכן האב במודל הנוכחי שלו ורשום את Unsloth כתת-סוכן מקומי (Claude Code, Codex, OpenCode ו-Pi).",
+          "השאר את סוכן האב במודל הנוכחי שלו ורשום את Unsloth כתת-סוכן מקומי (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode ו-Pi).",
         apiKey: "ספק את מפתח ה-API של Unsloth (או הגדר את UNSLOTH_API_KEY).",
         reasoning:
           "השתמש בחשיבה (Reasoning) בצ'אט: on, off, או auto. המצב auto פועל לפי תבנית הצ'אט של המודל, שלרוב מפעילה חשיבה.",
@@ -3806,6 +3832,14 @@ export const he = {
         title: "העברת ארגומנטים לסוכן",
         description:
           "ארגומנטים לאחר דגלי Unsloth מועברים ישירות אל הסוכן עצמו, כך שפקודות מקוריות כמו resume ממשיכות לעבוד:",
+      },
+      claudeDesktop: {
+        description:
+          "השתמשו במודל הטעון באפליקציית Claude Desktop. החיבור מפעיל מחדש את Claude.",
+        disconnect: "התנתקות",
+        quitBody:
+          "צריך לסגור אותו כדי להחליף. כל מה שלא שלחת יאבד.",
+        quitTitle: "Claude Desktop פתוח",
       },
       dryRun: {
         title: "תצוגה מקדימה ללא הפעלה",
@@ -3985,6 +4019,9 @@ export const he = {
         "סבבים ישנים יותר עוברים לארכיון הניתן לחיפוש כאשר צ'אט ממלא את ההקשר שלו.",
       autoCompactKeywords:
         "compaction compact auto-compact context window truncate rolling checkpoint headroom archive retrieval recall rag search כיווץ קיצוץ הקשר חלון ארכיון אחזור חיפוש",
+      autoCompactAt: "דחיסה אוטומטית ב-",
+      autoCompactAtDescription:
+        "עבור מודלים וצ'אטים ללא הגדרה משלהם. ערך נמוך יותר שומר על צ'אטים קלים יותר.",
       keepRunningWhenTabClosed: "להמשיך לרוץ אחרי סגירת הכרטיסייה",
       keepRunningWhenTabClosedDescription:
         "תשובות, חיפוש באינטרנט ו-Deep Research ממשיכים לרוץ בשרת אחרי שהכרטיסייה נסגרת. כבו כדי לעצור אותם במקום זאת.",
@@ -4061,6 +4098,9 @@ export const he = {
         visibility: "קריאות לכלים",
         visibilityDescription:
           "כיצד פעילות הכלים נפתחת. עדיין תוכל להרחיב או לכווץ כל קריאה בעצמך.",
+        followUpQuestions: "שאלות המשך",
+        followUpQuestionsDescription:
+          "אפשר למודל לשאול שאלה קצרה עם כמה אפשרויות כשהבקשה לא ברורה.",
         foldIntoThinking: "קבץ קריאות לכלים תחת 'חשיבה'",
         foldIntoThinkingDescription:
           "הצג את הקריאות לכלים של סבב בתוך מקטע החשיבה שלו במקום בשורות נפרדות.",
@@ -7480,8 +7520,48 @@ export const he = {
     update: "עדכן",
     undo: "ביטול פעולה",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "ניסיוני",
+    intro: "שימוש ב-Claude Code עם מפתח API או ספק ענן.",
+    turnOn: "הפעל",
+    turningOn: "מפעיל...",
+    forcedOff: "כובה על ידי UNSLOTH_CLAUDE_AGENT.",
+    checking: "בודק את Claude Code...",
+    ready: "מוכן",
+    notReady: "Claude Code לא מוכן",
+    stepInstall: "התקן את Claude Code",
+    stepInstallHelp: "הרץ בטרמינל.",
+    stepInstallNpm: "או עם Node.js:",
+    stepInstallOther: "דרכים אחרות להתקנה",
+    stepSignIn: "הגדרת הספק",
+    stepSignInHelp: "יש להגדיר פרטי גישה לפני הפעלת Studio.",
+    stepCheck: "בדוק שוב",
+    stepCheckHelp: "נבדק שוב כשתחזור.",
+    sdkMissing: "ה-Claude Agent SDK חסר.",
+    sdkManual: "או התקן אותו ידנית:",
+    install: "התקן",
+    installing: "מתקין...",
+    checkFailed: "לא ניתן לבדוק את Claude Code.",
+    checkAgain: "בדוק שוב",
+    models: "מודלים",
+    modelsSelected: "{count} נבחרו",
+    moreModels: "מודלים נוספים",
+    advanced: "מתקדם",
+    extraModels: "הוסף מזהה מודל נוסף",
+    extraModelsHelp: "אחד בכל שורה.",
+    maxTokens: "מגבלת Max Tokens",
+    maxTokensHelp: "השאר ריק כדי להשתמש במגבלה של כל מודל.",
+    connect: "התחבר",
+    save: "שמור חיבור",
+    cancel: "ביטול",
+    pickModel: "בחר לפחות מודל אחד.",
+    copy: "העתקה",
+    copied: "הועתק",
+  },
   generationStats: {
     working: "מעבד...",
+    startingClaude: "מפעיל את Claude...",
     processingPrompt: "עיבוד הפרומפט {percent}%",
     compactingContext: "דוחס את ההקשר...",
     timeLeft: "נותרו {eta}",

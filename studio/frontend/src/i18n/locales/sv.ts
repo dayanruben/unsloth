@@ -672,6 +672,12 @@ export const sv = {
     readOnly: "{path} (skrivskyddad)",
     writable: "{path} (skrivbar)",
   },
+  askUser: {
+    label: "Fråga",
+    typeOwn: "Eller skriv ditt eget svar",
+    skip: "Hoppa över",
+    skipMessage: "Hoppa över, bestäm du",
+  },
   computerUse: {
     label: "Datoranvändning",
     pill: "Dator",
@@ -966,6 +972,19 @@ export const sv = {
     availableBeforeCompaction: "Ledigt före komprimering",
     deferredMcp: "Senarelagda MCP-verktyg",
     connectors: "MCP-anslutningar",
+    autoCompact: {
+      title: "Komprimeras automatiskt vid",
+      auto: "Auto",
+      inherited: "Standard · {value}",
+      help: "Lägre håller chattar lättare. Äldre meddelanden komprimeras tidigare.",
+      untilCompact: "{tokens} kvar till automatisk komprimering",
+      compactsNext: "Komprimeras vid nästa meddelande",
+      compact: "Komprimera",
+      wouldCompactNow: "Skulle komprimera nu",
+      appliesTo: "Gäller för",
+      thisChat: "Bara den här chatten",
+      useForNewChats: "Alltid för den här modellen",
+    },
     memoryTitle: "Minne i den här chatten",
     memoryLabel: "Använd minnet",
     memoryThreadDisabled: "Minnet är avstängt.",
@@ -2690,6 +2709,9 @@ export const sv = {
         ramUnknown: "Den minsta videomodellen behöver cirka {min} GB RAM på CPU; större modeller behöver betydligt mer.",
         performanceEstimate: "Räkna med minuter per brusreduceringssteg: ett klipp på 5 bildrutor i 832x480 från Wan2.1 1.3B med 3 steg tog cirka 4 minuter på 16 CPU-trådar, och ett klipp i full längd med standardinställningar kan ta timmar.",
         confirmAction: "Aktivera ändå",
+        claudeAgent: "Claude Agent (experimentell)",
+        claudeAgentForcedOnByEnv: "Aktiverat av UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Inaktiverat av UNSLOTH_CLAUDE_AGENT.",
         loadError: "Det gick inte att läsa in inställningarna för utvecklarläge.",
         saveError: "Det gick inte att spara inställningarna för utvecklarläge.",
       },
@@ -2933,7 +2955,7 @@ export const sv = {
         speedLimitDescription:
           "Ingen gräns om inget värde anges. En begränsad nedladdning använder HTTPS.",
         speedLimitNoLimit: "Ingen gräns",
-        speedLimitInvalid: "Ange ett tal i Mbit/s eller lämna fältet tomt.",
+        speedLimitInvalid: "Ange ett tal i {unit} eller lämna fältet tomt.",
         speedLimitUsesHttps: "Så länge en hastighetsgräns är satt använder nedladdningar HTTPS. Filer över 50 GB använder fortfarande Xet, utan gränsen.",
       },
       uploads: {
@@ -3829,6 +3851,10 @@ export const sv = {
       configurationFlagsSuffix: "för flaggor.",
       modelNote:
         "Claude Code och Codex kräver en GGUF-modell som körs av llama-server, eller en MLX-modell. Andra agenter kan även använda transformerbaserade modeller; ta bort --model för att använda modellen som redan är inläst i Unsloth.",
+      health: {
+        notDetected: "Hittades inte",
+        terminal: "Kontrollera inställningarna för {agent} i terminalen.",
+      },
       subagent: {
         title: "Använd en lokal modell som underagent",
         description:
@@ -3838,7 +3864,7 @@ export const sv = {
         usagePrompt: "Skriv sedan i {agent}:",
         copyUsagePrompt: "Kopiera uppmaning för underagent",
         defaultPrompt:
-          "Starta en lokal agent för att implementera denna funktion.",
+          "Be en lokal agent förklara hur funktionen fungerar.",
         opencodePrompt: "@unsloth hitta orsaken till det här testfelet",
       },
       quickstart: {
@@ -3876,7 +3902,7 @@ export const sv = {
         launch: "Starta agenten eller skriv bara ut kommandot och miljön.",
         persist: "Behåll Unsloth-hanterad agentlagring mellan körningar.",
         asSubagent:
-          "Låt föräldraagenten behålla sin nuvarande modell och registrera Unsloth som en lokal underagent (Claude Code, Codex, OpenCode och Pi).",
+          "Låt föräldraagenten behålla sin nuvarande modell och registrera Unsloth som en lokal underagent (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode och Pi).",
         apiKey: "Ange din Unsloth-API-nyckel (eller ställ in UNSLOTH_API_KEY).",
         reasoning:
           "Använd resonemang i chatten: på, av eller automatiskt. Automatiskt följer modellens chattmall, vilket vanligtvis innebär på.",
@@ -3893,6 +3919,14 @@ export const sv = {
         title: "Skicka argument till agenten",
         description:
           "Argument efter Unsloth-flaggorna vidarebefordras till själva agenten, så inbyggda kommandon som resume fungerar fortfarande:",
+      },
+      claudeDesktop: {
+        description:
+          "Använd din inlästa modell i Claude Desktop-appen. Claude startas om vid anslutning.",
+        disconnect: "Koppla från",
+        quitBody:
+          "Det måste avslutas för att växla. Allt du inte har skickat går förlorat.",
+        quitTitle: "Claude Desktop är öppet",
       },
       dryRun: {
         title: "Förhandsgranska utan att starta",
@@ -4075,6 +4109,9 @@ export const sv = {
         "Äldre turer flyttas till ett sökbart arkiv när en chatt fyller sin kontext.",
       autoCompactKeywords:
         "komprimering komprimera autokomprimering kontextfönster trunkera rullande kontrollpunkt marginal arkiv hämtning återkallning rag sök compaction compact auto-compact context window truncate rolling checkpoint headroom archive retrieval recall search",
+      autoCompactAt: "Komprimeras automatiskt vid",
+      autoCompactAtDescription:
+        "För modeller och chattar utan egen inställning. Lägre håller chattar lättare.",
       keepRunningWhenTabClosed: "Fortsätt när fliken stängs",
       keepRunningWhenTabClosedDescription:
         "Svar, webbsökning och Deep Research fortsätter på servern när fliken stängs. Stäng av för att stoppa dem i stället.",
@@ -4153,6 +4190,9 @@ export const sv = {
         visibility: "Verktygsanrop",
         visibilityDescription:
           "Hur verktygsaktivitet öppnas. Du kan fortfarande fälla ut eller ihop valfritt anrop själv.",
+        followUpQuestions: "Följdfrågor",
+        followUpQuestionsDescription:
+          "Låt modellen ställa en kort flervalsfråga när en förfrågan är otydlig.",
         foldIntoThinking: "Gruppera verktygsanrop under Resonemang",
         foldIntoThinkingDescription:
           "Visa en turs verktygsanrop i dess Resonemang-block i stället för på egna rader.",
@@ -7634,8 +7674,48 @@ export const sv = {
     update: "Uppdatera",
     undo: "Ångra",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Experimentell",
+    intro: "Använd Claude Code med en API-nyckel eller molnleverantör.",
+    turnOn: "Aktivera",
+    turningOn: "Aktiverar...",
+    forcedOff: "Inaktiverat av UNSLOTH_CLAUDE_AGENT.",
+    checking: "Kontrollerar Claude Code...",
+    ready: "Klar",
+    notReady: "Claude Code är inte redo",
+    stepInstall: "Installera Claude Code",
+    stepInstallHelp: "Kör i en terminal.",
+    stepInstallNpm: "Eller med Node.js:",
+    stepInstallOther: "Andra sätt att installera",
+    stepSignIn: "Konfigurera leverantören",
+    stepSignInHelp: "Ange autentiseringsuppgifterna innan du startar Studio.",
+    stepCheck: "Kontrollera igen",
+    stepCheckHelp: "Kontrolleras igen när du kommer tillbaka.",
+    sdkMissing: "Claude Agent SDK saknas.",
+    sdkManual: "Eller installera det manuellt:",
+    install: "Installera",
+    installing: "Installerar...",
+    checkFailed: "Det gick inte att kontrollera Claude Code.",
+    checkAgain: "Kontrollera igen",
+    models: "Modeller",
+    modelsSelected: "{count} valda",
+    moreModels: "Fler modeller",
+    advanced: "Avancerat",
+    extraModels: "Lägg till ett annat modell-ID",
+    extraModelsHelp: "En per rad.",
+    maxTokens: "Gräns för Max Tokens",
+    maxTokensHelp: "Lämna tomt för varje modells gräns.",
+    connect: "Anslut",
+    save: "Spara anslutning",
+    cancel: "Avbryt",
+    pickModel: "Välj minst en modell.",
+    copy: "Kopiera",
+    copied: "Kopierat",
+  },
   generationStats: {
     working: "Arbetar...",
+    startingClaude: "Startar Claude...",
     processingPrompt: "Bearbetar prompt {percent}%",
     compactingContext: "Komprimerar kontext...",
     timeLeft: "{eta} kvar",

@@ -646,6 +646,12 @@ export const ar = {
     readOnly: "{path} (قراءة فقط)",
     writable: "{path} (قابل للكتابة)",
   },
+  askUser: {
+    label: "سؤال",
+    typeOwn: "أو اكتب إجابتك الخاصة",
+    skip: "تخطي",
+    skipMessage: "تخطَّ، قرّر أنت",
+  },
   computerUse: {
     label: "استخدام الحاسوب",
     pill: "الحاسوب",
@@ -912,6 +918,19 @@ export const ar = {
     availableBeforeCompaction: "متاح قبل الضغط",
     deferredMcp: "أدوات MCP المؤجّلة",
     connectors: "اتصالات MCP",
+    autoCompact: {
+      title: "الضغط التلقائي عند",
+      auto: "تلقائي",
+      inherited: "الافتراضي · {value}",
+      help: "القيمة الأقل تبقي المحادثات أخف. تُضغط الرسائل الأقدم أسرع.",
+      untilCompact: "{tokens} حتى الضغط التلقائي",
+      compactsNext: "يُضغط مع الرسالة التالية",
+      compact: "ضغط",
+      wouldCompactNow: "سيُضغط الآن",
+      appliesTo: "ينطبق على",
+      thisChat: "هذه المحادثة فقط",
+      useForNewChats: "في كل مرة لهذا النموذج",
+    },
     memoryTitle: "الذاكرة في هذه المحادثة",
     memoryLabel: "استخدام الذاكرة",
     memoryThreadDisabled: "الذاكرة متوقفة.",
@@ -2581,6 +2600,9 @@ export const ar = {
         ramUnknown: "يحتاج أصغر نموذج فيديو إلى حوالي {min} GB من RAM على CPU؛ وتحتاج النماذج الأكبر إلى أكثر من ذلك بكثير.",
         performanceEstimate: "توقّع دقائق لكل خطوة إزالة ضوضاء: استغرق مقطع من 5 إطارات بدقة 832x480 من Wan2.1 1.3B بثلاث خطوات حوالي 4 دقائق على 16 خيط CPU، وقد يستغرق مقطع كامل الطول بالإعدادات الافتراضية ساعات.",
         confirmAction: "تفعيل على أي حال",
+        claudeAgent: "Claude Agent (تجريبي)",
+        claudeAgentForcedOnByEnv: "مفعّل بواسطة UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "معطّل بواسطة UNSLOTH_CLAUDE_AGENT.",
         loadError: "تعذّر تحميل إعدادات وضع المطوّر.",
         saveError: "تعذّر حفظ إعدادات وضع المطوّر.",
       },
@@ -2790,7 +2812,7 @@ export const ar = {
         speedLimitDescription:
           "لا حد ما لم يُحدَّد رقم. يستخدم التنزيل المحدود HTTPS.",
         speedLimitNoLimit: "بلا حد",
-        speedLimitInvalid: "أدخل عددًا بوحدة Mbit/s أو اترك الحقل فارغًا.",
+        speedLimitInvalid: "أدخل عددًا بوحدة {unit} أو اترك الحقل فارغًا.",
         speedLimitUsesHttps: "تستخدم التنزيلات HTTPS ما دام حد السرعة مضبوطًا. لا تزال الملفات التي يتجاوز حجمها 50 غيغابايت تستخدم Xet من دون الحد.",
       },
       uploads: {
@@ -3681,6 +3703,10 @@ export const ar = {
       configurationFlagsSuffix: "لمعرفة الخيارات (flags).",
       modelNote:
         "يتطلب Claude Code وCodex نموذج GGUF يقدّمه llama-server أو نموذج MLX. أما الوكلاء الآخرون فيمكنهم استخدام النماذج المبنية على transformers أيضًا؛ احذف ‎--model لاستخدام النموذج المُحمَّل بالفعل في Unsloth.",
+      health: {
+        notDetected: "لم يُكتشف",
+        terminal: "تحقّق من إعداد {agent} في الطرفية.",
+      },
       subagent: {
         title: "استخدام نموذج محلي كوكيل فرعي",
         description:
@@ -3689,7 +3715,7 @@ export const ar = {
         copySetupCommand: "نسخ أمر إعداد الوكيل الفرعي",
         usagePrompt: "ثم اكتب في {agent}:",
         copyUsagePrompt: "نسخ موجّه استخدام الوكيل الفرعي",
-        defaultPrompt: "شغّل وكيلًا محليًا لتنفيذ هذه الدالة.",
+        defaultPrompt: "اطلب من وكيل محلي شرح كيفية عمل هذه الدالة.",
         opencodePrompt: "@unsloth ابحث عن سبب فشل هذا الاختبار",
       },
       quickstart: {
@@ -3727,7 +3753,7 @@ export const ar = {
         launch: "يشغّل الوكيل، أو يكتفي بطباعة الأمر والبيئة.",
         persist: "يحتفظ بمساحة تخزين الوكيل التي يديرها Unsloth بين عمليات التشغيل.",
         asSubagent:
-          "يبقي الوكيل الأصلي على نموذجه الحالي ويسجّل Unsloth كوكيل فرعي محلي (Claude Code وCodex وOpenCode وPi).",
+          "يبقي الوكيل الأصلي على نموذجه الحالي ويسجّل Unsloth كوكيل فرعي محلي (Claude Code وCodex وOpenClaw، Hermes، DeepSeek Harness، Mistral Vibe، OpenCode وPi).",
         apiKey: "يمرّر مفتاح API الخاص بـ Unsloth (أو اضبط UNSLOTH_API_KEY).",
         reasoning:
           "استخدام الاستدلال في المحادثة: on أو off أو auto. ويتبع auto قالب المحادثة الخاص بالنموذج، وهو غالبًا on.",
@@ -3744,6 +3770,14 @@ export const ar = {
         title: "تمرير وسائط إلى الوكيل",
         description:
           "الوسائط التي تأتي بعد رايات Unsloth تُمرَّر إلى الوكيل نفسه، لذا تظل أوامره الأصلية مثل resume تعمل:",
+      },
+      claudeDesktop: {
+        description:
+          "استخدم النموذج المحمّل في تطبيق Claude Desktop. يؤدي الاتصال إلى إعادة تشغيل Claude.",
+        disconnect: "قطع الاتصال",
+        quitBody:
+          "يجب إغلاقه للتبديل. ستفقد أي شيء لم ترسله.",
+        quitTitle: "Claude Desktop مفتوح",
       },
       dryRun: {
         title: "المعاينة دون تشغيل",
@@ -3913,6 +3947,9 @@ export const ar = {
         "تنتقل الأدوار الأقدم إلى أرشيف قابل للبحث عندما تمتلئ نافذة سياق المحادثة.",
       autoCompactKeywords:
         "ضغط تلقائي سياق نافذة اقتطاع منزلقة نقطة تحقق هامش أرشيف استرجاع بحث compaction rolling checkpoint headroom archive retrieval rag",
+      autoCompactAt: "الضغط التلقائي عند",
+      autoCompactAtDescription:
+        "للنماذج والمحادثات التي ليس لها إعداد خاص. القيمة الأقل تبقي المحادثات أخف.",
       keepRunningWhenTabClosed: "مواصلة التشغيل بعد إغلاق علامة التبويب",
       keepRunningWhenTabClosedDescription:
         "تستمر الردود والبحث على الويب وDeep Research على الخادم بعد إغلاق علامة التبويب. أوقف هذا الخيار لإيقافها بدلًا من ذلك.",
@@ -3989,6 +4026,9 @@ export const ar = {
         visibility: "استدعاءات الأدوات",
         visibilityDescription:
           "كيفية فتح نشاط الأدوات. لا يزال بإمكانك توسيع أو طي أي استدعاء بنفسك.",
+        followUpQuestions: "أسئلة المتابعة",
+        followUpQuestionsDescription:
+          "اسمح للنموذج بطرح سؤال سريع متعدد الخيارات عندما يكون الطلب غير واضح.",
         foldIntoThinking: "تجميع استدعاءات الأدوات ضمن التفكير",
         foldIntoThinkingDescription:
           "عرض استدعاءات الأدوات في الدور داخل كتلة التفكير بدلًا من صفوف مستقلة.",
@@ -7391,8 +7431,48 @@ export const ar = {
     update: "تحديث",
     undo: "تراجع",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "تجريبي",
+    intro: "استخدم Claude Code بمفتاح API أو عبر مزوّد سحابي.",
+    turnOn: "تفعيل",
+    turningOn: "جارٍ التفعيل...",
+    forcedOff: "معطّل بواسطة UNSLOTH_CLAUDE_AGENT.",
+    checking: "جارٍ التحقق من Claude Code...",
+    ready: "جاهز",
+    notReady: "Claude Code غير جاهز",
+    stepInstall: "تثبيت Claude Code",
+    stepInstallHelp: "شغّله في الطرفية.",
+    stepInstallNpm: "أو باستخدام Node.js:",
+    stepInstallOther: "طرق تثبيت أخرى",
+    stepSignIn: "إعداد المزوّد",
+    stepSignInHelp: "اضبط بيانات الاعتماد قبل بدء Studio.",
+    stepCheck: "التحقق مرة أخرى",
+    stepCheckHelp: "يُعاد التحقق عند عودتك.",
+    sdkMissing: "حزمة Claude Agent SDK غير موجودة.",
+    sdkManual: "أو ثبّتها يدويًا:",
+    install: "تثبيت",
+    installing: "جارٍ التثبيت...",
+    checkFailed: "تعذّر التحقق من Claude Code.",
+    checkAgain: "التحقق مرة أخرى",
+    models: "النماذج",
+    modelsSelected: "تم تحديد {count}",
+    moreModels: "المزيد من النماذج",
+    advanced: "خيارات متقدمة",
+    extraModels: "إضافة معرّف نموذج آخر",
+    extraModelsHelp: "واحد في كل سطر.",
+    maxTokens: "حد Max Tokens",
+    maxTokensHelp: "اتركه فارغًا لاستخدام حد كل نموذج.",
+    connect: "اتصال",
+    save: "حفظ الاتصال",
+    cancel: "إلغاء",
+    pickModel: "اختر نموذجًا واحدًا على الأقل.",
+    copy: "نسخ",
+    copied: "تم النسخ",
+  },
   generationStats: {
     working: "جارٍ التنفيذ...",
+    startingClaude: "جارٍ تشغيل Claude...",
     processingPrompt: "جارٍ معالجة الطلب {percent}%",
     compactingContext: "جارٍ ضغط السياق...",
     timeLeft: "يتبقى {eta}",

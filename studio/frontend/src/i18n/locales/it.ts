@@ -643,6 +643,12 @@ export const it = {
     readOnly: "{path} (sola lettura)",
     writable: "{path} (scrivibile)",
   },
+  askUser: {
+    label: "Domanda",
+    typeOwn: "Oppure scrivi la tua risposta",
+    skip: "Salta",
+    skipMessage: "Salta, decidi tu",
+  },
   computerUse: {
     label: "Uso del computer",
     pill: "Computer",
@@ -2391,6 +2397,9 @@ export const it = {
         ramUnknown: "Il modello video più piccolo richiede circa {min} GB di RAM su CPU; i modelli più grandi ne richiedono molta di più.",
         performanceEstimate: "Prevedi alcuni minuti per ogni passo di denoising: una clip di 5 frame a 832x480 con Wan2.1 1.3B a 3 passi ha richiesto circa 4 minuti su 16 thread CPU, e una clip completa con le impostazioni predefinite può richiedere ore.",
         confirmAction: "Attiva comunque",
+        claudeAgent: "Claude Agent (sperimentale)",
+        claudeAgentForcedOnByEnv: "Attivato da UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Disattivato da UNSLOTH_CLAUDE_AGENT.",
         loadError: "Impossibile caricare le impostazioni della modalità sviluppatore.",
         saveError: "Impossibile salvare le impostazioni della modalità sviluppatore.",
       },
@@ -2631,7 +2640,7 @@ export const it = {
         speedLimitDescription:
           "Nessun limite finché non viene impostato un valore. Un download limitato usa HTTPS.",
         speedLimitNoLimit: "Nessun limite",
-        speedLimitInvalid: "Inserisci un numero in Mbit/s oppure lascia il campo vuoto.",
+        speedLimitInvalid: "Inserisci un numero in {unit} oppure lascia il campo vuoto.",
         speedLimitUsesHttps: "I download usano HTTPS finché è impostato un limite di velocità. I file oltre 50 GB usano comunque Xet, senza il limite.",
       },
       uploads: {
@@ -3511,6 +3520,10 @@ export const it = {
       configurationFlagsSuffix: "per i flag.",
       modelNote:
         "Claude Code e Codex richiedono un modello GGUF servito da llama-server o un modello MLX. Gli altri agenti possono usare anche modelli basati su transformer; rimuovi --model per usare il modello già caricato in Unsloth.",
+      health: {
+        notDetected: "Non rilevato",
+        terminal: "Verifica la configurazione di {agent} nel terminale.",
+      },
       subagent: {
         title: "Usa un modello locale come subagente",
         description:
@@ -3520,7 +3533,7 @@ export const it = {
         usagePrompt: "Poi, in {agent}, digita:",
         copyUsagePrompt: "Copia il prompt d'uso del subagente",
         defaultPrompt:
-          "Avvia un agente locale per implementare questa funzione.",
+          "Chiedi a un agente locale di spiegare come funziona questa funzione.",
         opencodePrompt: "@unsloth trova la causa di questo test che non passa",
       },
       quickstart: {
@@ -3561,7 +3574,7 @@ export const it = {
         persist:
           "Mantieni tra un'esecuzione e l'altra i dati dell'agente gestiti da Unsloth.",
         asSubagent:
-          "Mantieni l'agente principale sul suo modello attuale e registra Unsloth come subagente locale (Claude Code, Codex, OpenCode e Pi).",
+          "Mantieni l'agente principale sul suo modello attuale e registra Unsloth come subagente locale (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode e Pi).",
         apiKey:
           "Fornisci la tua chiave API Unsloth (oppure imposta UNSLOTH_API_KEY).",
         reasoning:
@@ -3579,6 +3592,14 @@ export const it = {
         title: "Passare argomenti all'agente",
         description:
           "Gli argomenti che seguono i flag di Unsloth vengono inoltrati all'agente, così i comandi nativi come resume continuano a funzionare:",
+      },
+      claudeDesktop: {
+        description:
+          "Usa il modello caricato nell'app Claude Desktop. La connessione riavvia Claude.",
+        disconnect: "Disconnetti",
+        quitBody:
+          "Deve chiudersi per cambiare. Tutto ciò che non hai inviato andrà perso.",
+        quitTitle: "Claude Desktop è aperto",
       },
       dryRun: {
         title: "Anteprima senza avviare",
@@ -3747,6 +3768,9 @@ export const it = {
         "I turni più vecchi passano in un archivio consultabile quando una chat riempie il contesto.",
       autoCompactKeywords:
         "compattazione automatica contesto finestra troncare scorrevole checkpoint margine archivio recupero ricerca compaction rolling headroom archive retrieval rag",
+      autoCompactAt: "Compattazione automatica a",
+      autoCompactAtDescription:
+        "Per i modelli e le chat senza impostazione propria. Un valore più basso mantiene le chat più leggere.",
       keepRunningWhenTabClosed: "Continua dopo la chiusura della scheda",
       keepRunningWhenTabClosedDescription:
         "Risposte, ricerca web e Deep Research continuano sul server dopo la chiusura della scheda. Disattiva per fermarle invece.",
@@ -3823,6 +3847,9 @@ export const it = {
         visibility: "Chiamate agli strumenti",
         visibilityDescription:
           "Come si apre l’attività degli strumenti. Puoi comunque espandere o comprimere ogni chiamata a mano.",
+        followUpQuestions: "Domande di approfondimento",
+        followUpQuestionsDescription:
+          "Consenti al modello di porre una breve domanda a scelta multipla quando una richiesta non è chiara.",
         foldIntoThinking: "Raggruppa le chiamate agli strumenti nel Ragionamento",
         foldIntoThinkingDescription:
           "Mostra le chiamate agli strumenti di un turno nel blocco Ragionamento invece che su righe proprie.",
@@ -4577,6 +4604,19 @@ export const it = {
     availableBeforeCompaction: "Disponibile prima della compattazione",
     deferredMcp: "Strumenti MCP differiti",
     connectors: "Connessioni MCP",
+    autoCompact: {
+      title: "Compattazione automatica a",
+      auto: "Auto",
+      inherited: "Predefinito · {value}",
+      help: "Un valore più basso mantiene le chat più leggere. I messaggi più vecchi vengono compattati prima.",
+      untilCompact: "{tokens} alla compattazione automatica",
+      compactsNext: "Compattazione al prossimo messaggio",
+      compact: "Compatta",
+      wouldCompactNow: "Compatterebbe subito",
+      appliesTo: "Si applica a",
+      thisChat: "Solo questa chat",
+      useForNewChats: "Sempre per questo modello",
+    },
     memoryTitle: "Memoria in questa chat",
     memoryLabel: "Usa la memoria",
     memoryThreadDisabled: "La memoria è disattivata.",
@@ -7462,8 +7502,48 @@ export const it = {
     update: "Aggiorna",
     undo: "Annulla",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Sperimentale",
+    intro: "Usa Claude Code con una chiave API o un provider cloud.",
+    turnOn: "Attiva",
+    turningOn: "Attivazione...",
+    forcedOff: "Disattivato da UNSLOTH_CLAUDE_AGENT.",
+    checking: "Verifica di Claude Code...",
+    ready: "Pronto",
+    notReady: "Claude Code non è pronto",
+    stepInstall: "Installa Claude Code",
+    stepInstallHelp: "Esegui in un terminale.",
+    stepInstallNpm: "Oppure con Node.js:",
+    stepInstallOther: "Altri modi per installarlo",
+    stepSignIn: "Configura il provider",
+    stepSignInHelp: "Imposta le credenziali prima di avviare Studio.",
+    stepCheck: "Verifica di nuovo",
+    stepCheckHelp: "Si ricontrolla quando torni.",
+    sdkMissing: "Manca il Claude Agent SDK.",
+    sdkManual: "Oppure installalo manualmente:",
+    install: "Installa",
+    installing: "Installazione...",
+    checkFailed: "Impossibile verificare Claude Code.",
+    checkAgain: "Verifica di nuovo",
+    models: "Modelli",
+    modelsSelected: "{count} selezionati",
+    moreModels: "Altri modelli",
+    advanced: "Avanzate",
+    extraModels: "Aggiungi un altro ID modello",
+    extraModelsHelp: "Uno per riga.",
+    maxTokens: "Limite di Max Tokens",
+    maxTokensHelp: "Lascia vuoto per il limite di ciascun modello.",
+    connect: "Connetti",
+    save: "Salva connessione",
+    cancel: "Annulla",
+    pickModel: "Scegli almeno un modello.",
+    copy: "Copia",
+    copied: "Copiato",
+  },
   generationStats: {
     working: "Elaborazione...",
+    startingClaude: "Avvio di Claude...",
     processingPrompt: "Elaborazione del prompt {percent}%",
     compactingContext: "Compattazione del contesto...",
     timeLeft: "{eta} rimanenti",

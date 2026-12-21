@@ -646,6 +646,12 @@ export const ru = {
     readOnly: "{path} (только чтение)",
     writable: "{path} (запись)",
   },
+  askUser: {
+    label: "Вопрос",
+    typeOwn: "Или введите свой ответ",
+    skip: "Пропустить",
+    skipMessage: "Пропусти, реши сам",
+  },
   computerUse: {
     label: "Работа с компьютером",
     pill: "Компьютер",
@@ -913,6 +919,19 @@ export const ru = {
     availableBeforeCompaction: "Свободно до сжатия",
     deferredMcp: "Отложенные инструменты MCP",
     connectors: "Подключения MCP",
+    autoCompact: {
+      title: "Автосжатие при",
+      auto: "Авто",
+      inherited: "По умолчанию · {value}",
+      help: "Чем ниже, тем легче чаты. Старые сообщения сжимаются раньше.",
+      untilCompact: "{tokens} до автосжатия",
+      compactsNext: "Сжатие при следующем сообщении",
+      compact: "Сжать",
+      wouldCompactNow: "Сожмётся сразу",
+      appliesTo: "Применять к",
+      thisChat: "Только этот чат",
+      useForNewChats: "Всегда для этой модели",
+    },
     memoryTitle: "Память в этом чате",
     memoryLabel: "Использовать память",
     memoryThreadDisabled: "Память отключена.",
@@ -2587,6 +2606,9 @@ export const ru = {
         ramUnknown: "Самой маленькой видеомодели на CPU нужно около {min} GB RAM; более крупным моделям нужно гораздо больше.",
         performanceEstimate: "Рассчитывайте на несколько минут на каждый шаг шумоподавления: клип из 5 кадров 832x480 на Wan2.1 1.3B с 3 шагами занял около 4 минут на 16 потоках CPU, а клип полной длины с настройками по умолчанию может занять несколько часов.",
         confirmAction: "Всё равно включить",
+        claudeAgent: "Claude Agent (экспериментально)",
+        claudeAgentForcedOnByEnv: "Включено через UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Отключено через UNSLOTH_CLAUDE_AGENT.",
         loadError: "Не удалось загрузить настройки режима разработчика.",
         saveError: "Не удалось сохранить настройки режима разработчика.",
       },
@@ -2799,7 +2821,7 @@ export const ru = {
         speedLimitDescription:
           "Без ограничения, пока не задано значение. Ограниченная загрузка идёт по HTTPS.",
         speedLimitNoLimit: "Без ограничения",
-        speedLimitInvalid: "Введите число в Мбит/с или оставьте поле пустым.",
+        speedLimitInvalid: "Введите число в {unit} или оставьте поле пустым.",
         speedLimitUsesHttps: "Пока задано ограничение скорости, загрузки используют HTTPS. Файлы больше 50 ГБ по-прежнему загружаются через Xet без ограничения.",
       },
       uploads: {
@@ -3692,6 +3714,10 @@ export const ru = {
       configurationFlagsSuffix: "о флагах.",
       modelNote:
         "Claude Code и Codex требуют модель GGUF, обслуживаемую llama-server, или модель MLX. Другие агенты могут работать и с моделями на основе transformers; уберите --model, чтобы использовать модель, уже загруженную в Unsloth.",
+      health: {
+        notDetected: "Не обнаружено",
+        terminal: "Проверьте настройки {agent} в терминале.",
+      },
       subagent: {
         title: "Использовать локальную модель в качестве субагента",
         description:
@@ -3701,7 +3727,7 @@ export const ru = {
         usagePrompt: "Затем в {agent} введите:",
         copyUsagePrompt: "Копировать промпт для вызова субагента",
         defaultPrompt:
-          "Запусти локального агента, чтобы реализовать эту функцию.",
+          "Попроси локального агента объяснить, как работает эта функция.",
         opencodePrompt: "@unsloth найди причину этого падения теста",
       },
       quickstart: {
@@ -3742,7 +3768,7 @@ export const ru = {
         persist:
           "Сохраняет между запусками хранилище агента, управляемое Unsloth.",
         asSubagent:
-          "Оставляет родительского агента на текущей модели и регистрирует Unsloth как локального субагента (Claude Code, Codex, OpenCode и Pi).",
+          "Оставляет родительского агента на текущей модели и регистрирует Unsloth как локального субагента (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode и Pi).",
         apiKey:
           "Передаёт ваш ключ API Unsloth (альтернатива: переменная UNSLOTH_API_KEY).",
         reasoning:
@@ -3761,6 +3787,14 @@ export const ru = {
         title: "Передача аргументов агенту",
         description:
           "Аргументы после флагов Unsloth передаются самому агенту, поэтому его собственные команды вроде resume продолжают работать:",
+      },
+      claudeDesktop: {
+        description:
+          "Используйте загруженную модель в приложении Claude Desktop. При подключении Claude перезапускается.",
+        disconnect: "Отключить",
+        quitBody:
+          "Для переключения его нужно закрыть. Всё, что вы не отправили, будет потеряно.",
+        quitTitle: "Claude Desktop открыт",
       },
       dryRun: {
         title: "Предпросмотр без запуска",
@@ -3927,6 +3961,9 @@ export const ru = {
         "Старые ходы уходят в доступный для поиска архив, когда чат заполняет контекст.",
       autoCompactKeywords:
         "сжатие автоматически контекст окно обрезка скользящее контрольная точка запас архив поиск извлечение compaction rolling checkpoint headroom archive retrieval rag",
+      autoCompactAt: "Автосжатие при",
+      autoCompactAtDescription:
+        "Для моделей и чатов без собственной настройки. Чем ниже, тем легче чаты.",
       keepRunningWhenTabClosed: "Продолжать после закрытия вкладки",
       keepRunningWhenTabClosedDescription:
         "Ответы, веб-поиск и Deep Research продолжаются на сервере после закрытия вкладки. Выключите, чтобы вместо этого останавливать их.",
@@ -4003,6 +4040,9 @@ export const ru = {
         visibility: "Вызовы инструментов",
         visibilityDescription:
           "Как открываются действия инструментов. Любой вызов по-прежнему можно развернуть или свернуть вручную.",
+        followUpQuestions: "Уточняющие вопросы",
+        followUpQuestionsDescription:
+          "Разрешить модели задать короткий вопрос с вариантами ответа, когда запрос неясен.",
         foldIntoThinking: "Группировать вызовы инструментов в Размышлениях",
         foldIntoThinkingDescription:
           "Показывать вызовы инструментов хода внутри блока размышлений, а не отдельными строками.",
@@ -7420,8 +7460,48 @@ export const ru = {
     update: "Обновить",
     undo: "Отменить",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Экспериментально",
+    intro: "Используйте Claude Code с ключом API или облачным провайдером.",
+    turnOn: "Включить",
+    turningOn: "Включение...",
+    forcedOff: "Отключено через UNSLOTH_CLAUDE_AGENT.",
+    checking: "Проверка Claude Code...",
+    ready: "Готово",
+    notReady: "Claude Code не готов",
+    stepInstall: "Установите Claude Code",
+    stepInstallHelp: "Выполните в терминале.",
+    stepInstallNpm: "Или через Node.js:",
+    stepInstallOther: "Другие способы установки",
+    stepSignIn: "Настройте провайдера",
+    stepSignInHelp: "Задайте учётные данные перед запуском Studio.",
+    stepCheck: "Проверить снова",
+    stepCheckHelp: "Проверка повторится, когда вы вернётесь.",
+    sdkMissing: "Claude Agent SDK отсутствует.",
+    sdkManual: "Или установите его вручную:",
+    install: "Установить",
+    installing: "Установка...",
+    checkFailed: "Не удалось проверить Claude Code.",
+    checkAgain: "Проверить снова",
+    models: "Модели",
+    modelsSelected: "Выбрано: {count}",
+    moreModels: "Другие модели",
+    advanced: "Дополнительно",
+    extraModels: "Добавить ещё один ID модели",
+    extraModelsHelp: "По одной на строку.",
+    maxTokens: "Лимит Max Tokens",
+    maxTokensHelp: "Оставьте пустым для лимита каждой модели.",
+    connect: "Подключить",
+    save: "Сохранить подключение",
+    cancel: "Отмена",
+    pickModel: "Выберите хотя бы одну модель.",
+    copy: "Копировать",
+    copied: "Скопировано",
+  },
   generationStats: {
     working: "Обработка...",
+    startingClaude: "Запуск Claude...",
     processingPrompt: "Обработка промпта {percent}%",
     compactingContext: "Сжатие контекста...",
     timeLeft: "осталось {eta}",

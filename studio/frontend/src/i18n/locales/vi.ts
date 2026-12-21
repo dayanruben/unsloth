@@ -709,6 +709,12 @@ export const vi = {
     readOnly: "{path} (chỉ đọc)",
     writable: "{path} (ghi được)",
   },
+  askUser: {
+    label: "Câu hỏi",
+    typeOwn: "Hoặc nhập câu trả lời của bạn",
+    skip: "Bỏ qua",
+    skipMessage: "Bỏ qua, bạn quyết định",
+  },
   computerUse: {
     label: "Sử dụng máy tính",
     pill: "Máy tính",
@@ -1009,6 +1015,19 @@ export const vi = {
     availableBeforeCompaction: "Còn trống trước khi nén",
     deferredMcp: "Công cụ MCP tải sau",
     connectors: "Kết nối MCP",
+    autoCompact: {
+      title: "Tự động thu gọn tại",
+      auto: "Tự động",
+      inherited: "Mặc định · {value}",
+      help: "Giá trị thấp hơn giúp cuộc trò chuyện nhẹ hơn. Tin nhắn cũ được thu gọn sớm hơn.",
+      untilCompact: "Còn {tokens} đến khi tự động thu gọn",
+      compactsNext: "Sẽ thu gọn ở tin nhắn tiếp theo",
+      compact: "Thu gọn",
+      wouldCompactNow: "Sẽ thu gọn ngay",
+      appliesTo: "Áp dụng cho",
+      thisChat: "Chỉ cuộc trò chuyện này",
+      useForNewChats: "Luôn dùng cho mô hình này",
+    },
     memoryTitle: "Bộ nhớ trong cuộc trò chuyện này",
     memoryLabel: "Dùng bộ nhớ",
     memoryThreadDisabled: "Bộ nhớ đang tắt.",
@@ -2764,6 +2783,9 @@ export const vi = {
         performanceEstimate:
           "Mỗi bước khử nhiễu có thể mất vài phút: một đoạn 5 khung hình 832x480 từ Wan2.1 1.3B với 3 bước mất khoảng 4 phút trên 16 luồng CPU, và một đoạn đầy đủ với cài đặt mặc định có thể mất hàng giờ.",
         confirmAction: "Vẫn bật",
+        claudeAgent: "Claude Agent (thử nghiệm)",
+        claudeAgentForcedOnByEnv: "Đã bật bởi UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Đã tắt bởi UNSLOTH_CLAUDE_AGENT.",
         loadError: "Không thể tải cài đặt Chế độ nhà phát triển.",
         saveError: "Không thể lưu cài đặt Chế độ nhà phát triển.",
       },
@@ -2994,7 +3016,7 @@ export const vi = {
         speedLimitDescription:
           "Không giới hạn trừ khi đặt một giá trị. Tải xuống bị giới hạn dùng HTTPS.",
         speedLimitNoLimit: "Không giới hạn",
-        speedLimitInvalid: "Nhập một số Mbit/s hoặc để trống.",
+        speedLimitInvalid: "Nhập một số {unit} hoặc để trống.",
         speedLimitUsesHttps: "Khi đặt giới hạn tốc độ, các lượt tải xuống dùng HTTPS. Các tệp trên 50 GB vẫn dùng Xet, không bị giới hạn.",
       },
       uploads: {
@@ -3908,6 +3930,10 @@ export const vi = {
       configurationFlagsSuffix: "để biết các cờ.",
       modelNote:
         "Claude Code và Codex yêu cầu mô hình GGUF do llama-server phục vụ, hoặc mô hình MLX. Các tác tử khác cũng có thể dùng mô hình chạy bằng transformers; bỏ --model để dùng mô hình đã nạp sẵn trong Unsloth.",
+      health: {
+        notDetected: "Không phát hiện",
+        terminal: "Kiểm tra cấu hình {agent} trong terminal.",
+      },
       subagent: {
         title: "Dùng mô hình cục bộ làm tác tử phụ",
         description:
@@ -3916,7 +3942,7 @@ export const vi = {
         copySetupCommand: "Sao chép lệnh thiết lập tác tử phụ",
         usagePrompt: "Sau đó trong {agent}, nhập:",
         copyUsagePrompt: "Sao chép lời nhắc sử dụng tác tử phụ",
-        defaultPrompt: "Tạo một tác tử cục bộ để triển khai hàm này.",
+        defaultPrompt: "Yêu cầu một tác tử cục bộ giải thích cách hoạt động của hàm này.",
         opencodePrompt:
           "@unsloth tìm nguyên nhân khiến bài kiểm thử này thất bại",
       },
@@ -3955,7 +3981,7 @@ export const vi = {
         launch: "Khởi chạy tác tử, hoặc chỉ in ra lệnh và biến môi trường.",
         persist: "Giữ dữ liệu tác tử do Unsloth quản lý giữa các lần chạy.",
         asSubagent:
-          "Giữ tác tử chính ở mô hình hiện tại và đăng ký Unsloth làm tác tử phụ cục bộ (Claude Code, Codex, OpenCode và Pi).",
+          "Giữ tác tử chính ở mô hình hiện tại và đăng ký Unsloth làm tác tử phụ cục bộ (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode và Pi).",
         apiKey: "Cung cấp khóa API Unsloth của bạn (hoặc đặt UNSLOTH_API_KEY).",
         reasoning:
           "Dùng suy luận trong cuộc trò chuyện: on, off hoặc auto. Auto theo mẫu trò chuyện của mô hình, thường có nghĩa là bật.",
@@ -3972,6 +3998,14 @@ export const vi = {
         title: "Truyền đối số cho tác tử",
         description:
           "Các đối số sau cờ của Unsloth được chuyển tiếp đến chính tác tử, nên các lệnh gốc như resume vẫn hoạt động:",
+      },
+      claudeDesktop: {
+        description:
+          "Dùng mô hình đã tải trong ứng dụng Claude Desktop. Kết nối sẽ khởi động lại Claude.",
+        disconnect: "Ngắt kết nối",
+        quitBody:
+          "Ứng dụng phải thoát để chuyển. Mọi thứ bạn chưa gửi sẽ bị mất.",
+        quitTitle: "Claude Desktop đang mở",
       },
       dryRun: {
         title: "Xem trước mà không khởi chạy",
@@ -4157,6 +4191,9 @@ export const vi = {
         "Các lượt cũ hơn được chuyển vào kho lưu trữ có thể tìm kiếm khi cuộc trò chuyện lấp đầy ngữ cảnh.",
       autoCompactKeywords:
         "compaction compact auto-compact context window truncate rolling checkpoint headroom archive retrieval recall rag search thu gọn ngữ cảnh cửa sổ cắt bớt lưu trữ truy xuất tìm kiếm",
+      autoCompactAt: "Tự động thu gọn tại",
+      autoCompactAtDescription:
+        "Cho các mô hình và cuộc trò chuyện không có cài đặt riêng. Giá trị thấp hơn giúp cuộc trò chuyện nhẹ hơn.",
       keepRunningWhenTabClosed: "Tiếp tục chạy sau khi đóng thẻ",
       keepRunningWhenTabClosedDescription:
         "Câu trả lời, tìm kiếm trên web và Nghiên cứu chuyên sâu tiếp tục chạy trên máy chủ sau khi đóng thẻ. Tắt để dừng chúng thay vào đó.",
@@ -4240,6 +4277,9 @@ export const vi = {
         visibility: "Lệnh gọi công cụ",
         visibilityDescription:
           "Cách mở hoạt động của công cụ. Bạn vẫn có thể tự mở rộng hoặc thu gọn bất kỳ lệnh gọi nào.",
+        followUpQuestions: "Câu hỏi làm rõ",
+        followUpQuestionsDescription:
+          "Cho phép mô hình hỏi nhanh một câu trắc nghiệm khi yêu cầu chưa rõ ràng.",
         foldIntoThinking: "Nhóm lệnh gọi công cụ vào Suy nghĩ",
         foldIntoThinkingDescription:
           "Hiển thị các lệnh gọi công cụ của một lượt bên trong khối Suy nghĩ của lượt đó thay vì trên các hàng riêng.",
@@ -7792,8 +7832,48 @@ export const vi = {
     update: "Cập nhật",
     undo: "Hoàn tác",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Thử nghiệm",
+    intro: "Dùng Claude Code với khóa API hoặc nhà cung cấp đám mây.",
+    turnOn: "Bật",
+    turningOn: "Đang bật...",
+    forcedOff: "Đã tắt bởi UNSLOTH_CLAUDE_AGENT.",
+    checking: "Đang kiểm tra Claude Code...",
+    ready: "Sẵn sàng",
+    notReady: "Claude Code chưa sẵn sàng",
+    stepInstall: "Cài đặt Claude Code",
+    stepInstallHelp: "Chạy trong terminal.",
+    stepInstallNpm: "Hoặc dùng Node.js:",
+    stepInstallOther: "Các cách cài đặt khác",
+    stepSignIn: "Cấu hình nhà cung cấp",
+    stepSignInHelp: "Đặt thông tin xác thực trước khi khởi động Studio.",
+    stepCheck: "Kiểm tra lại",
+    stepCheckHelp: "Tự kiểm tra lại khi bạn quay lại.",
+    sdkMissing: "Thiếu Claude Agent SDK.",
+    sdkManual: "Hoặc cài đặt thủ công:",
+    install: "Cài đặt",
+    installing: "Đang cài đặt...",
+    checkFailed: "Không thể kiểm tra Claude Code.",
+    checkAgain: "Kiểm tra lại",
+    models: "Mô hình",
+    modelsSelected: "Đã chọn {count}",
+    moreModels: "Thêm mô hình",
+    advanced: "Nâng cao",
+    extraModels: "Thêm ID mô hình khác",
+    extraModelsHelp: "Mỗi dòng một mục.",
+    maxTokens: "Giới hạn Max Tokens",
+    maxTokensHelp: "Để trống để dùng giới hạn của từng mô hình.",
+    connect: "Kết nối",
+    save: "Lưu kết nối",
+    cancel: "Hủy",
+    pickModel: "Hãy chọn ít nhất một mô hình.",
+    copy: "Sao chép",
+    copied: "Đã sao chép",
+  },
   generationStats: {
     working: "Đang xử lý...",
+    startingClaude: "Đang khởi động Claude...",
     processingPrompt: "Đang xử lý lời nhắc {percent}%",
     compactingContext: "Đang thu gọn ngữ cảnh...",
     timeLeft: "còn {eta}",

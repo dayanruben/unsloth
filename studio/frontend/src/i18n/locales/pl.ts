@@ -711,6 +711,12 @@ export const pl = {
     readOnly: "{path} (tylko odczyt)",
     writable: "{path} (zapis)",
   },
+  askUser: {
+    label: "Pytanie",
+    typeOwn: "Lub wpisz własną odpowiedź",
+    skip: "Pomiń",
+    skipMessage: "Pomiń, ty zdecyduj",
+  },
   computerUse: {
     label: "Korzystanie z komputera",
     pill: "Komputer",
@@ -1017,6 +1023,19 @@ export const pl = {
     availableBeforeCompaction: "Wolne przed kompresją",
     deferredMcp: "Odroczone narzędzia MCP",
     connectors: "Połączenia MCP",
+    autoCompact: {
+      title: "Automatyczna kompresja przy",
+      auto: "Automatycznie",
+      inherited: "Domyślnie · {value}",
+      help: "Niższa wartość sprawia, że czaty są lżejsze. Starsze wiadomości są kompaktowane wcześniej.",
+      untilCompact: "{tokens} do automatycznej kompresji",
+      compactsNext: "Kompresja przy następnej wiadomości",
+      compact: "Kompaktuj",
+      wouldCompactNow: "Kompresja od razu",
+      appliesTo: "Dotyczy",
+      thisChat: "Tylko tego czatu",
+      useForNewChats: "Zawsze dla tego modelu",
+    },
     memoryTitle: "Pamięć w tym czacie",
     memoryLabel: "Używaj pamięci",
     memoryThreadDisabled: "Pamięć jest wyłączona.",
@@ -2782,6 +2801,9 @@ export const pl = {
         performanceEstimate:
           "Każdy krok odszumiania może trwać minuty: 5-klatkowy klip 832x480 z Wan2.1 1.3B przy 3 krokach zajął około 4 minut na 16 wątkach CPU, a pełnej długości klip przy ustawieniach domyślnych może trwać godzinami.",
         confirmAction: "Włącz mimo to",
+        claudeAgent: "Claude Agent (eksperymentalne)",
+        claudeAgentForcedOnByEnv: "Włączone przez UNSLOTH_CLAUDE_AGENT.",
+        claudeAgentForcedOffByEnv: "Wyłączone przez UNSLOTH_CLAUDE_AGENT.",
         loadError: "Nie udało się wczytać ustawień trybu programisty.",
         saveError: "Nie udało się zapisać ustawień trybu programisty.",
       },
@@ -3022,7 +3044,7 @@ export const pl = {
         speedLimitDescription:
           "Brak limitu, dopóki nie ustawisz wartości. Ograniczone pobieranie używa HTTPS.",
         speedLimitNoLimit: "Brak limitu",
-        speedLimitInvalid: "Wpisz liczbę w Mbit/s albo zostaw pole puste.",
+        speedLimitInvalid: "Wpisz liczbę w {unit} albo zostaw pole puste.",
         speedLimitUsesHttps: "Gdy ustawiony jest limit prędkości, pobieranie używa HTTPS. Pliki większe niż 50 GB nadal używają Xet, bez limitu.",
       },
       uploads: {
@@ -3947,6 +3969,10 @@ export const pl = {
       configurationFlagsSuffix: "na temat flag.",
       modelNote:
         "Claude Code i Codex wymagają modelu GGUF udostępnianego przez llama-server lub modelu MLX. Inni agenci mogą też używać modeli opartych na transformers; usuń --model, aby użyć modelu już wczytanego w Unsloth.",
+      health: {
+        notDetected: "Nie wykryto",
+        terminal: "Sprawdź konfigurację {agent} w terminalu.",
+      },
       subagent: {
         title: "Użyj modelu lokalnego jako podagenta",
         description:
@@ -3956,7 +3982,7 @@ export const pl = {
         usagePrompt: "Następnie w {agent} wpisz:",
         copyUsagePrompt: "Kopiuj prompt użycia podagenta",
         defaultPrompt:
-          "Uruchom lokalnego agenta, aby zaimplementował tę funkcję.",
+          "Poproś lokalnego agenta o wyjaśnienie działania tej funkcji.",
         opencodePrompt: "@unsloth znajdź przyczynę niepowodzenia tego testu",
       },
       quickstart: {
@@ -3996,7 +4022,7 @@ export const pl = {
         persist:
           "Zachowuj magazyn agenta zarządzany przez Unsloth między uruchomieniami.",
         asSubagent:
-          "Pozostaw agenta nadrzędnego przy bieżącym modelu i zarejestruj Unsloth jako lokalnego podagenta (Claude Code, Codex, OpenCode i Pi).",
+          "Pozostaw agenta nadrzędnego przy bieżącym modelu i zarejestruj Unsloth jako lokalnego podagenta (Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode i Pi).",
         apiKey: "Podaj klucz API Unsloth (lub ustaw UNSLOTH_API_KEY).",
         reasoning:
           "Używaj rozumowania w czacie: on, off lub auto. Auto stosuje szablon czatu modelu, co zwykle oznacza on.",
@@ -4013,6 +4039,14 @@ export const pl = {
         title: "Przekazywanie argumentów agenta",
         description:
           "Argumenty po flagach Unsloth są przekazywane do samego agenta, więc natywne polecenia, takie jak resume, nadal działają:",
+      },
+      claudeDesktop: {
+        description:
+          "Używaj załadowanego modelu w aplikacji Claude Desktop. Połączenie uruchamia Claude ponownie.",
+        disconnect: "Rozłącz",
+        quitBody:
+          "Aby przełączyć, musi zostać zamknięty. Wszystko, czego nie wysłano, zostanie utracone.",
+        quitTitle: "Claude Desktop jest otwarty",
       },
       dryRun: {
         title: "Podgląd bez uruchamiania",
@@ -4197,6 +4231,9 @@ export const pl = {
         "Starsze tury trafiają do przeszukiwalnego archiwum, gdy czat zapełni swój kontekst.",
       autoCompactKeywords:
         "compaction compact auto-compact context window truncate rolling checkpoint headroom archive retrieval recall rag search kompaktowanie kontekst okno przycinanie archiwum wyszukiwanie",
+      autoCompactAt: "Automatyczna kompresja przy",
+      autoCompactAtDescription:
+        "Dla modeli i czatów bez własnego ustawienia. Niższa wartość sprawia, że czaty są lżejsze.",
       keepRunningWhenTabClosed: "Kontynuuj po zamknięciu karty",
       keepRunningWhenTabClosedDescription:
         "Odpowiedzi, wyszukiwanie w sieci i Dogłębne badanie są kontynuowane na serwerze po zamknięciu karty. Wyłącz, aby je zamiast tego zatrzymywać.",
@@ -4284,6 +4321,9 @@ export const pl = {
         visibility: "Wywołania narzędzi",
         visibilityDescription:
           "Jak otwiera się aktywność narzędzi. Nadal możesz samodzielnie rozwinąć lub zwinąć dowolne wywołanie.",
+        followUpQuestions: "Pytania uzupełniające",
+        followUpQuestionsDescription:
+          "Pozwól modelowi zadać krótkie pytanie wielokrotnego wyboru, gdy prośba jest niejasna.",
         foldIntoThinking: "Grupuj wywołania narzędzi w sekcji Myślenie",
         foldIntoThinkingDescription:
           "Pokazuj wywołania narzędzi danej tury w jej bloku Myślenie zamiast w osobnych wierszach.",
@@ -7849,8 +7889,48 @@ export const pl = {
     update: "Aktualizuj",
     undo: "Cofnij",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "Eksperymentalne",
+    intro: "Użyj Claude Code z kluczem API lub dostawcą chmury.",
+    turnOn: "Włącz",
+    turningOn: "Włączanie...",
+    forcedOff: "Wyłączone przez UNSLOTH_CLAUDE_AGENT.",
+    checking: "Sprawdzanie Claude Code...",
+    ready: "Gotowe",
+    notReady: "Claude Code nie jest gotowy",
+    stepInstall: "Zainstaluj Claude Code",
+    stepInstallHelp: "Uruchom w terminalu.",
+    stepInstallNpm: "Lub za pomocą Node.js:",
+    stepInstallOther: "Inne sposoby instalacji",
+    stepSignIn: "Skonfiguruj dostawcę",
+    stepSignInHelp: "Ustaw dane uwierzytelniające przed uruchomieniem Studio.",
+    stepCheck: "Sprawdź ponownie",
+    stepCheckHelp: "Sprawdza ponownie po powrocie.",
+    sdkMissing: "Brakuje Claude Agent SDK.",
+    sdkManual: "Lub zainstaluj go ręcznie:",
+    install: "Zainstaluj",
+    installing: "Instalowanie...",
+    checkFailed: "Nie udało się sprawdzić Claude Code.",
+    checkAgain: "Sprawdź ponownie",
+    models: "Modele",
+    modelsSelected: "Wybrano: {count}",
+    moreModels: "Więcej modeli",
+    advanced: "Zaawansowane",
+    extraModels: "Dodaj kolejny identyfikator modelu",
+    extraModelsHelp: "Jeden na wiersz.",
+    maxTokens: "Limit Max Tokens",
+    maxTokensHelp: "Pozostaw puste, aby użyć limitu każdego modelu.",
+    connect: "Połącz",
+    save: "Zapisz połączenie",
+    cancel: "Anuluj",
+    pickModel: "Wybierz co najmniej jeden model.",
+    copy: "Kopiuj",
+    copied: "Skopiowano",
+  },
   generationStats: {
     working: "Przetwarzanie...",
+    startingClaude: "Uruchamianie Claude...",
     processingPrompt: "Przetwarzanie promptu {percent}%",
     compactingContext: "Kompaktowanie kontekstu...",
     timeLeft: "zostało {eta}",

@@ -646,6 +646,12 @@ export const ko = {
     readOnly: "{path} (읽기 전용)",
     writable: "{path} (쓰기 가능)",
   },
+  askUser: {
+    label: "질문",
+    typeOwn: "또는 직접 답변 입력",
+    skip: "건너뛰기",
+    skipMessage: "건너뛰고 알아서 정해 줘",
+  },
   computerUse: {
     label: "컴퓨터 사용",
     pill: "컴퓨터",
@@ -911,6 +917,19 @@ export const ko = {
     availableBeforeCompaction: "압축 전 여유 공간",
     deferredMcp: "나중에 불러올 MCP 도구",
     connectors: "MCP 연결",
+    autoCompact: {
+      title: "자동 압축 시점",
+      auto: "자동",
+      inherited: "기본값 · {value}",
+      help: "낮을수록 채팅이 가벼워집니다. 오래된 메시지가 더 빨리 압축됩니다.",
+      untilCompact: "자동 압축까지 {tokens}",
+      compactsNext: "다음 메시지에서 압축됩니다",
+      compact: "압축",
+      wouldCompactNow: "지금 압축됩니다",
+      appliesTo: "적용 대상",
+      thisChat: "이 채팅만",
+      useForNewChats: "이 모델에 항상",
+    },
     memoryTitle: "이 채팅의 메모리",
     memoryLabel: "메모리 사용",
     memoryThreadDisabled: "메모리가 꺼져 있습니다.",
@@ -2567,6 +2586,9 @@ export const ko = {
         ramUnknown: "가장 작은 동영상 모델은 CPU에서 약 {min} GB의 RAM이 필요하며, 더 큰 모델은 훨씬 더 많이 필요합니다.",
         performanceEstimate: "노이즈 제거 단계마다 몇 분씩 걸립니다. Wan2.1 1.3B로 3단계, 5프레임 832x480 클립을 만드는 데 16개 CPU 스레드에서 약 4분이 걸렸으며, 기본 설정의 전체 길이 클립은 몇 시간이 걸릴 수 있습니다.",
         confirmAction: "그래도 활성화",
+        claudeAgent: "Claude Agent (실험적)",
+        claudeAgentForcedOnByEnv: "UNSLOTH_CLAUDE_AGENT로 켜졌습니다.",
+        claudeAgentForcedOffByEnv: "UNSLOTH_CLAUDE_AGENT로 꺼졌습니다.",
         loadError: "개발자 모드 설정을 불러오지 못했습니다.",
         saveError: "개발자 모드 설정을 저장하지 못했습니다.",
       },
@@ -2774,7 +2796,7 @@ export const ko = {
         speedLimitDescription:
           "값을 설정하지 않으면 제한이 없습니다. 제한된 다운로드는 HTTPS를 사용합니다.",
         speedLimitNoLimit: "제한 없음",
-        speedLimitInvalid: "Mbit/s 단위의 숫자를 입력하거나 비워 두세요.",
+        speedLimitInvalid: "{unit} 단위의 숫자를 입력하거나 비워 두세요.",
         speedLimitUsesHttps: "속도 제한이 설정되어 있는 동안 다운로드는 HTTPS를 사용합니다. 50GB를 넘는 파일은 여전히 Xet을 사용하며 제한이 적용되지 않습니다.",
       },
       uploads: {
@@ -3660,6 +3682,10 @@ export const ko = {
       configurationFlagsSuffix: "참고하세요.",
       modelNote:
         "Claude Code와 Codex에는 llama-server가 제공하는 GGUF 모델 또는 MLX 모델이 필요합니다. 다른 에이전트는 transformers 기반 모델도 사용할 수 있습니다. Unsloth에 이미 로드된 모델을 사용하려면 --model을 제거하세요.",
+      health: {
+        notDetected: "감지되지 않음",
+        terminal: "터미널에서 {agent} 설정을 확인하세요.",
+      },
       subagent: {
         title: "로컬 모델을 서브에이전트로 사용",
         description:
@@ -3668,7 +3694,7 @@ export const ko = {
         copySetupCommand: "서브에이전트 설정 명령 복사",
         usagePrompt: "그런 다음 {agent}에서 다음과 같이 입력하세요:",
         copyUsagePrompt: "서브에이전트 사용 프롬프트 복사",
-        defaultPrompt: "로컬 에이전트를 실행해 이 함수를 구현해 줘.",
+        defaultPrompt: "로컬 에이전트에게 이 함수가 어떻게 작동하는지 설명해 달라고 해 줘.",
         opencodePrompt: "@unsloth 이 테스트 실패의 원인을 찾아줘",
       },
       quickstart: {
@@ -3706,7 +3732,7 @@ export const ko = {
         persist:
           "Unsloth가 관리하는 에이전트 저장소를 실행 사이에 유지합니다.",
         asSubagent:
-          "상위 에이전트는 현재 모델을 유지하고 Unsloth를 로컬 서브에이전트로 등록합니다(Claude Code, Codex, OpenCode, Pi).",
+          "상위 에이전트는 현재 모델을 유지하고 Unsloth를 로컬 서브에이전트로 등록합니다(Claude Code, Codex, OpenClaw, Hermes, DeepSeek Harness, Mistral Vibe, OpenCode, Pi).",
         apiKey:
           "Unsloth API 키를 지정합니다(또는 UNSLOTH_API_KEY 환경 변수를 설정합니다).",
         reasoning:
@@ -3724,6 +3750,14 @@ export const ko = {
         title: "에이전트에 인자 전달",
         description:
           "Unsloth 플래그 뒤의 인자는 에이전트 자체로 전달되므로 resume 같은 기본 명령도 그대로 동작합니다:",
+      },
+      claudeDesktop: {
+        description:
+          "로드한 모델을 Claude Desktop 앱에서 사용합니다. 연결하면 Claude가 다시 시작됩니다.",
+        disconnect: "연결 해제",
+        quitBody:
+          "전환하려면 종료해야 합니다. 보내지 않은 내용은 사라집니다.",
+        quitTitle: "Claude Desktop이 열려 있습니다",
       },
       dryRun: {
         title: "실행하지 않고 미리 보기",
@@ -3891,6 +3925,9 @@ export const ko = {
         "채팅이 컨텍스트를 모두 채우면 오래된 턴은 검색 가능한 보관소로 옮겨집니다.",
       autoCompactKeywords:
         "압축 자동 컨텍스트 윈도우 자르기 슬라이딩 체크포인트 여유 보관 검색 회수 compaction rolling checkpoint headroom archive retrieval rag",
+      autoCompactAt: "자동 압축 시점",
+      autoCompactAtDescription:
+        "자체 설정이 없는 모델과 채팅에 적용됩니다. 낮을수록 채팅이 가벼워집니다.",
       keepRunningWhenTabClosed: "탭을 닫은 후에도 계속 실행",
       keepRunningWhenTabClosedDescription:
         "탭을 닫은 후에도 응답, 웹 검색, Deep Research가 서버에서 계속됩니다. 끄면 대신 중지됩니다.",
@@ -3967,6 +4004,9 @@ export const ko = {
         visibility: "도구 호출",
         visibilityDescription:
           "도구 활동이 열리는 방식. 각 호출은 직접 펼치거나 접을 수 있습니다.",
+        followUpQuestions: "후속 질문",
+        followUpQuestionsDescription:
+          "요청이 불분명할 때 모델이 간단한 객관식 질문을 할 수 있게 합니다.",
         foldIntoThinking: "도구 호출을 사고 과정으로 묶기",
         foldIntoThinkingDescription:
           "해당 턴의 도구 호출을 별도 행 대신 사고 과정 블록 안에 표시합니다.",
@@ -7362,8 +7402,48 @@ export const ko = {
     update: "업데이트",
     undo: "실행 취소",
   },
+  claudeAgent: {
+    title: "Claude Agent",
+    experimental: "실험적",
+    intro: "API 키 또는 클라우드 제공업체로 Claude Code를 사용하세요.",
+    turnOn: "켜기",
+    turningOn: "켜는 중...",
+    forcedOff: "UNSLOTH_CLAUDE_AGENT로 꺼졌습니다.",
+    checking: "Claude Code 확인 중...",
+    ready: "준비됨",
+    notReady: "Claude Code가 준비되지 않음",
+    stepInstall: "Claude Code 설치",
+    stepInstallHelp: "터미널에서 실행하세요.",
+    stepInstallNpm: "또는 Node.js로:",
+    stepInstallOther: "다른 설치 방법",
+    stepSignIn: "제공업체 설정",
+    stepSignInHelp: "Studio를 시작하기 전에 인증 정보를 설정하세요.",
+    stepCheck: "다시 확인",
+    stepCheckHelp: "돌아오면 다시 확인합니다.",
+    sdkMissing: "Claude Agent SDK가 없습니다.",
+    sdkManual: "또는 직접 설치:",
+    install: "설치",
+    installing: "설치 중...",
+    checkFailed: "Claude Code를 확인할 수 없습니다.",
+    checkAgain: "다시 확인",
+    models: "모델",
+    modelsSelected: "{count}개 선택됨",
+    moreModels: "더 많은 모델",
+    advanced: "고급",
+    extraModels: "다른 모델 ID 추가",
+    extraModelsHelp: "한 줄에 하나씩.",
+    maxTokens: "Max Tokens 한도",
+    maxTokensHelp: "비워 두면 각 모델의 한도를 사용합니다.",
+    connect: "연결",
+    save: "연결 저장",
+    cancel: "취소",
+    pickModel: "모델을 하나 이상 선택하세요.",
+    copy: "복사",
+    copied: "복사됨",
+  },
   generationStats: {
     working: "처리 중...",
+    startingClaude: "Claude 시작 중...",
     processingPrompt: "프롬프트 처리 중 {percent}%",
     compactingContext: "컨텍스트 압축 중...",
     timeLeft: "{eta} 남음",
