@@ -68,6 +68,7 @@ import {
 import { streamActive } from "@/components/assistant-ui/use-reasoning-highlight";
 import { scheduleQuietIdleTask } from "@/lib/schedule-idle-task";
 import { inputPointerHeld } from "@/lib/input-pointer-state";
+import { visibleInterval } from "@/lib/visible-interval";
 import { MessageHtmlArtifacts } from "@/components/assistant-ui/message-html-artifacts";
 import {
   MessageResponseDetailsSheet,
@@ -297,6 +298,7 @@ import {
   isExternalModelId,
   parseExternalModelId,
   providerModelSupportsStudioTools,
+  remoteToolsRefusalConnection,
 } from "@/features/chat/external-providers";
 import { toolStatusKind, toolStatusLabel } from "@/features/chat/utils/tool-status";
 import {
@@ -539,6 +541,7 @@ import {
   LayoutTwoColumnIcon,
   McpServerIcon,
   Refresh01Icon,
+  Settings01Icon,
   Scroll01Icon,
   Telescope02Icon,
   UndoIcon,
@@ -620,6 +623,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useShallow } from "zustand/shallow";
 import { extractTaggedText, updateThreadMessage } from "@/features/chat/utils/update-thread-message";
 import { useComposerPillFit } from "@/hooks/use-composer-pill-fit";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -7304,9 +7308,9 @@ const ToolStatusDisplay: FC = () => {
       showTimer = setTimeout(() => setVisible(true), 300);
     }
 
-    const interval = setInterval(() => setNow(Date.now()), 1000);
+    const stopClock = visibleInterval(() => setNow(Date.now()), 1000);
     return () => {
-      clearInterval(interval);
+      stopClock();
       if (showTimer) {
         clearTimeout(showTimer);
       }
@@ -8508,10 +8512,30 @@ const MessageError: FC = () => {
   const reloadUnavailableReason = useContext(ReplyReloadUnavailableContext);
   const researchRunId = useResearchMessageRunId();
   const researchActive = useThreadResearchActive();
+  const error = useAuiState(({ message }) =>
+    message.status?.type === "incomplete" ? String(message.status.error ?? "") : "",
+  );
+  const refusedBy = useExternalProvidersStore((s) =>
+    remoteToolsRefusalConnection(error, s.providers),
+  );
   return (
     <MessagePrimitive.Error>
       <ErrorPrimitive.Root className="aui-message-error-root mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-destructive/10 p-3 text-destructive text-sm dark:bg-destructive/5 dark:text-red-200">
         <ErrorPrimitive.Message className="aui-message-error-message min-w-0 flex-1 whitespace-pre-wrap break-words" />
+        {refusedBy && (
+          <button
+            type="button"
+            onClick={() =>
+              useSettingsDialogStore
+                .getState()
+                .openConnectionSettings(refusedBy, "connections-remote-tools")
+            }
+            className="btn-fill inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+          >
+            <HugeiconsIcon icon={Settings01Icon} strokeWidth={1.75} className="size-3.5" />
+            {t("settings.general.rag.openSettings")}
+          </button>
+        )}
         {!researchRunId && !researchActive && (
           <ActionBarPrimitive.Reload asChild={true} disabled={Boolean(reloadUnavailableReason)}>
             <button
@@ -8957,27 +8981,50 @@ const ContinueMessageBarForLastMessage: FC = () => {
 const ToolGroupThenCompaction = memo<
   PropsWithChildren<{ startIndex: number; endIndex: number }>
 >(({ startIndex, endIndex, children }) => {
-  const truncation = useAuiState(({ thread, message }) => {
-    const marker = compactionToolCallDividers(thread.messages).get(message.id);
-    if (!marker) return null;
-    for (let index = startIndex; index <= endIndex; index += 1) {
-      const part = message.parts[index];
-      if (part?.type === "tool-call" && part.toolCallId === marker.afterToolCallId) {
-        return marker.truncation;
+  const cuts = useAuiState(
+    useShallow(({ thread, message }) => {
+      const markers = compactionToolCallDividers(thread.messages).get(message.id);
+      if (!markers) return null;
+      const byIndex = new Map<number, readonly ContextTruncation[]>();
+      for (let index = startIndex; index <= endIndex; index += 1) {
+        const part = message.parts[index];
+        if (part?.type !== "tool-call") continue;
+        const fits = markers.get(part.toolCallId);
+        if (fits) byIndex.set(index, fits);
       }
-    }
-    return null;
-  });
-  return (
-    <>
-      <ToolGroup startIndex={startIndex} endIndex={endIndex}>
+      return byIndex.size ? byIndex : null;
+    }),
+  );
+  if (!cuts) {
+    return (
+      <ToolGroup key={startIndex} startIndex={startIndex} endIndex={endIndex}>
         {children}
       </ToolGroup>
-      {truncation && (
-        <CompactionDivider truncation={truncation} className="my-6" />
-      )}
-    </>
-  );
+    );
+  }
+
+  // assistant-ui supplies one child per consecutive call. Keep each divider outside the fold.
+  const calls = Array.isArray(children) ? children : [children];
+  const rows: ReactNode[] = [];
+  let start = startIndex;
+  const appendGroup = (end: number) => {
+    rows.push(
+      <ToolGroup key={start} startIndex={start} endIndex={end}>
+        {calls.slice(start - startIndex, end - startIndex + 1)}
+      </ToolGroup>,
+    );
+    start = end + 1;
+  };
+  for (const [end, fits] of cuts) {
+    appendGroup(end);
+    fits.forEach((truncation, index) => {
+      rows.push(
+        <CompactionDivider key={`cut-${end}-${index}`} truncation={truncation} className="my-6" />,
+      );
+    });
+  }
+  if (start <= endIndex) appendGroup(endIndex);
+  return rows;
 });
 ToolGroupThenCompaction.displayName = "ToolGroupThenCompaction";
 
