@@ -1,15 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2023-present Daniel Han-Chen & the Unsloth team. All rights reserved.
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Affero General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Affero General Public License for more details.
-# You should have received a copy of the GNU Affero General Public License
-# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import contextvars
 import os
@@ -57,8 +47,7 @@ NEMOCHONK_STATS = {
 }
 
 
-# Set by a layer without a cache; decode steps with one are recorded as CUDA graphs and keep the separate operations.
-# Not an argument: the parallel wrappers of the experts refuse a call with another one.
+# Set by a layer without a cache. Not an argument: the experts' parallel wrappers refuse an extra one.
 _NO_CACHE = contextvars.ContextVar("nemochonk_no_cache", default = False)
 
 _ATTENTION_LORA = ("q_proj", "k_proj", "v_proj", "o_proj")
@@ -317,7 +306,8 @@ class NemoChonkLinearAttention(nn.Module):
             output_state = cache is not None,
         )
         if cache is not None:
-            cache.layers_state[self.layer_idx] = (qkv[..., 1 - self.kernel :], state)
+            # A copy: a slice would keep the qkv of the whole prompt alive until the next token.
+            cache.layers_state[self.layer_idx] = (qkv[..., 1 - self.kernel :].clone(), state)
         out = out.reshape(b, t, h * self.dv).to(x.dtype) * F.silu(self.output_gate(x))
         return self.o_proj(self.o_norm(out))
 
@@ -500,15 +490,20 @@ class NemoChonkExperts(nn.Module):
         packed = getattr(config, "unsloth_experts_format", None) == "mxfp4"
         # Stacks merged with a trained LoRA are plain tensors next to packed ones (convert.dense_expert_stacks).
         dense = getattr(config, "unsloth_dense_expert_stacks", None) or ()
+        # Not zeros(): an offload plan builds the model on meta and only catches empty().
         for name, rows, cols in (("gate_up", I, H), ("down", H, I)):
             if not packed or f"model.layers.{layer_idx}.mlp.experts.{name}_proj" in dense:
-                self.register_parameter(f"{name}_proj", nn.Parameter(torch.zeros(E, rows, cols)))
+                self.register_parameter(
+                    f"{name}_proj", nn.Parameter(torch.empty(E, rows, cols).zero_())
+                )
                 continue
             for kind, shape in (
                 ("blocks", (E, rows, cols // 32, 16)),
                 ("scales", (E, rows, cols // 32)),
             ):
-                raw = nn.Parameter(torch.zeros(shape, dtype = torch.uint8), requires_grad = False)
+                raw = nn.Parameter(
+                    torch.empty(shape, dtype = torch.uint8).zero_(), requires_grad = False
+                )
                 self.register_parameter(f"{name}_{kind}", raw)
         if packed:
             self._register_state_dict_hook(_packed_state_dict_hook)
@@ -667,6 +662,15 @@ class NemoChonkDecoderLayer(GradientCheckpointingLayer):
             parts += [self.mlp.shortcut_read, self.mlp.shortcut_norm]
         return [p for part in parts for p in part.parameters()]
 
+    def _attention(self, x, attention_mask, *cache):
+        if not isinstance(attention_mask, tuple):
+            return self.self_attn(x, attention_mask, *cache)
+        # Token mixers would leak across packed documents, so they get per-document padded rows.
+        valid, slots = attention_mask
+        padded = x.new_zeros(valid.numel(), x.size(-1)).index_copy_(0, slots, x[0])
+        y = self.self_attn(padded.view(*valid.shape, -1), valid)
+        return y.flatten(0, 1).index_select(0, slots).unsqueeze(0)
+
     def _fused_forward(self, streams, attention_mask):
         """The steps of forward, each read with its norm and each write as one kernel."""
         _count("fused_steps")
@@ -674,7 +678,7 @@ class NemoChonkDecoderLayer(GradientCheckpointingLayer):
         if self.is_moe:
             reads.append((self.mlp.shortcut_read.read_logit, self.mlp.shortcut_norm.weight))
         x, *shortcut, streams = read_streams(streams, reads, self.input_layernorm.eps)
-        streams = self.attn_streams.write(streams, self.self_attn(x, attention_mask))
+        streams = self.attn_streams.write(streams, self._attention(x, attention_mask))
         if self.has_mlp:
             reads = [(self.mlp_streams.read_logit, self.post_attention_layernorm.weight)]
             x, streams = read_streams(streams, reads, self.post_attention_layernorm.eps)
@@ -700,7 +704,7 @@ class NemoChonkDecoderLayer(GradientCheckpointingLayer):
         if cache is None and fused(streams, *self._stream_weights()):
             return self._fused_forward(streams, attention_mask)
         shortcut = self.mlp.shortcut(streams) if self.is_moe else None
-        update = self.self_attn(
+        update = self._attention(
             self.input_layernorm(self.attn_streams(streams)), attention_mask, cache
         )
         streams = self.attn_streams.write(streams, update)
@@ -888,12 +892,13 @@ class NemoChonkModel(NemoChonkPreTrainedModel):
                     return self._forward_documents(segments, inputs_embeds, output_hidden_states)
         if use_cache and cache is None:
             cache = NemoChonkCache(len(self.layers))
-        if attention_mask is not None and attention_mask.dim() != 2:
+        compact = isinstance(attention_mask, tuple)  # from _forward_documents
+        if attention_mask is not None and not compact and attention_mask.dim() != 2:
             raise ValueError("Unsloth: NemoChonk takes a 2-D attention mask.")
         step = StaticStep(cache, b, t, inputs_embeds.device) if is_static(cache) else None
         if step is not None and not step.fresh:
             attention_mask = step.look(attention_mask)
-        elif attention_mask is not None and bool((attention_mask != 0).all()):
+        elif attention_mask is not None and not compact and bool((attention_mask != 0).all()):
             attention_mask = None
         if step is not None and step.fresh:
             cache._unsloth_prompt_padded = attention_mask is not None
@@ -920,19 +925,42 @@ class NemoChonkModel(NemoChonkPreTrainedModel):
         inputs_embeds,
         output_hidden_states = None,
     ):
-        from unsloth.utils.packing import relayout_groups, report_relayout
+        from unsloth.utils.packing import _ranks_run_collectives, relayout_groups, report_relayout
 
         b, t, d = inputs_embeds.shape
         flat = inputs_embeds.reshape(b * t, d)
         lengths = [length for _, _, length in segments]
         where, parts = [], []
         groups = relayout_groups(lengths, b * t)
+        # Padded tokens even when compact: attention still holds them.
         report_relayout(self, lengths, groups)
+        compact = (
+            self.training
+            and os.environ.get("UNSLOTH_NEMOCHONK_COMPACT", "1") != "0"
+            and not _ranks_run_collectives()
+        )
         for group in groups:
-            index = torch.full((len(group), max(lengths[g] for g in group)), -1, dtype = torch.long)
+            index = torch.full(
+                (len(group), max(lengths[g] for g in group)), -1, device = "cpu", dtype = torch.long
+            )
             for j, g in enumerate(group):
                 row, start, length = segments[g]
-                index[j, :length] = torch.arange(row * t + start, row * t + start + length)
+                index[j, :length] = torch.arange(
+                    row * t + start, row * t + start + length, device = "cpu"
+                )
+            if compact and 8 * sum(lengths[g] for g in group) <= 7 * index.numel():
+                slots = (index.view(-1) >= 0).nonzero().flatten()
+                source = index.view(-1).index_select(0, slots).to(flat.device)
+                layout = (index.to(flat.device) >= 0, slots.to(flat.device))
+                out = self.forward(
+                    inputs_embeds = flat.index_select(0, source)[None],
+                    attention_mask = layout,
+                    use_cache = False,
+                    output_hidden_states = output_hidden_states,
+                )
+                where.append(source)
+                parts.append([x[0] for x in (out.last_hidden_state, *(out.hidden_states or ()))])
+                continue
             index = index.to(flat.device)
             valid = index >= 0
             out = self.forward(
@@ -1013,23 +1041,27 @@ class NemoChonkForCausalLM(NemoChonkPreTrainedModel, GenerationMixin):
         hidden = out.last_hidden_state
         stage = _pipeline_stage(self) if labels is not None else None
         if stage is not None:
-            from ..pp_native import PP_FUSED_CE_STATS, _fused_stage_loss
+            from unsloth.models.pp_native import PP_FUSED_CE_STATS, _fused_stage_loss
 
             loss = _fused_stage_loss(
                 self, hidden, labels, kwargs.get("num_items_in_batch"), stage.loss_scaler
             )
             if loss is not None:
                 return CausalLMOutputWithPast(loss = loss)
-            PP_FUSED_CE_STATS["logits"] += 1
+            PP_FUSED_CE_STATS["own"] += 1
         if labels is None:
             if isinstance(logits_to_keep, int):
                 hidden = hidden[:, -logits_to_keep:] if logits_to_keep > 0 else hidden
             else:
                 hidden = hidden[:, logits_to_keep]
-        if labels is None and os.environ.get("UNSLOTH_RETURN_HIDDEN_STATES", "0") == "1":
-            logits = hidden
-        else:
-            logits = self.lm_head(hidden)
+            if os.environ.get("UNSLOTH_RETURN_HIDDEN_STATES", "0") == "1":
+                return CausalLMOutputWithPast(
+                    loss = None,
+                    logits = hidden,
+                    hidden_states = out.hidden_states,
+                    **{_CACHE_NAME: output_cache(out)},
+                )
+        logits = self.lm_head(hidden)
         loss = None
         if labels is not None:
             loss = self.loss_function(

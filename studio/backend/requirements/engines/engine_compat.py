@@ -1,12 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026-present the Unsloth AI Inc. team. All rights reserved.
 
-"""Write engine compatibility data and wheel sizes after uv pip compile.
-
-Shared engines reuse Studio packages when their versions meet all applicable
-constraints. Read the Pillow security floor from the profile input so shared
-engines install a patched version when Studio provides an older one.
-"""
+"""Writes <lock>.compat.json after uv pip compile; shared engine skips a locked package when Studio
+already has a version all constraints accept, so its own graph and security floors decide, not the pin."""
 
 from __future__ import annotations
 
@@ -62,6 +58,12 @@ def locked(lock: Path) -> dict[str, str]:
         if match:
             pins[normalize(match.group(1))] = match.group(2)
     return pins
+
+
+def specifiers(path: Path) -> dict[str, str]:
+    lines = path.read_text(encoding = "utf-8").splitlines() if path.is_file() else []
+    wanted = [Requirement(line) for line in lines if line and not line.startswith("#")]
+    return {normalize(requirement.name): str(requirement.specifier) for requirement in wanted}
 
 
 def release(name: str, version: str) -> dict:
@@ -165,7 +167,8 @@ def build(stem: str) -> dict:
         sizes[name] = wheel_size(files, None, target["python"], target["glibc"])
     markers = environment(target["python"])
     extras: dict[str, set[str]] = {name: {""} for name in pins}
-    requires: dict[str, set[str]] = {}
+    floors = specifiers(HERE / "security-floors.constraints")
+    requires: dict[str, set[str]] = {name: {floors[name]} for name in floors if name in pins}
     changed = True
     while changed:
         changed = False
@@ -183,10 +186,8 @@ def build(stem: str) -> dict:
                 if new:
                     extras[target] |= new
                     changed = True
-    for line in lock.with_suffix(".in").read_text(encoding = "utf-8").splitlines():
-        if line.startswith("pillow>="):
-            floor = Requirement(line)
-            requires.setdefault(normalize(floor.name), set()).add(str(floor.specifier))
+    for name, override in specifiers(lock.with_suffix(".overrides")).items():
+        requires[name] = {override, floors.get(name, override)}
     return {
         "lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
         "requires": {name: sorted(specs) for name, specs in sorted(requires.items())},
