@@ -117,6 +117,7 @@ function generalTab(initialToken: string) {
       ),
     },
     "@/features/chat-background": { resetChatBackground: async () => true },
+    "@/features/chat/utils/always-allow-storage": { forgetAlwaysAllowed: noop },
     "@/features/chat/stores/sidebar-organization-keys": {
       SIDEBAR_ORGANIZATION_STORAGE_KEY: "sidebar-order",
     },
@@ -220,6 +221,8 @@ function generalTab(initialToken: string) {
       readPending: () => ({ scale: false, browser: false }),
       writePending: () => undefined,
     },
+    "../components/network-section": componentStub,
+    "../components/signed-in-devices-row": componentStub,
     "../components/full-install-dialog": componentStub,
     "../components/change-password-dialog": componentStub,
     "../components/desktop-port-row": componentStub,

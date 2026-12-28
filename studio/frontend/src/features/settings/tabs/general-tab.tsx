@@ -19,6 +19,7 @@ import {
   useTemperatureUnit,
 } from "@/lib/temperature-unit";
 import { useChatRuntimeStore } from "@/features/chat";
+import { forgetAlwaysAllowed } from "@/features/chat/utils/always-allow-storage";
 // both are in an import cycle with this file, so their keys would still be in the temporal dead zone.
 import { SIDEBAR_ORGANIZATION_STORAGE_KEY, SIDEBAR_SYNC_BASELINE_KEY } from "@/features/chat/stores/sidebar-organization-keys";
 import {
@@ -92,6 +93,8 @@ import {
 import { DownloadSpeedLimitRow } from "../components/download-speed-limit-row";
 import { DownloadTransportRow } from "../components/download-transport-row";
 import { DesktopPortRow } from "../components/desktop-port-row";
+import { NetworkSection } from "../components/network-section";
+import { SignedInDevicesRow } from "../components/signed-in-devices-row";
 import { HubSettingsSection } from "../components/hub-settings-section";
 import { MlWarmupSection } from "../components/ml-warmup-section";
 import { NotificationFrequencySelect } from "../components/notification-frequency-select";
@@ -225,6 +228,7 @@ async function resetAllPrefs() {
     return;
   }
   resetInProgress = true;
+  forgetAlwaysAllowed();
   for (const key of PREFS_KEYS) {
     try {
       localStorage.removeItem(key);
@@ -558,6 +562,7 @@ export function GeneralTab() {
             <ChangePasswordDialog />
           </SettingsRow>
         )}
+        <SignedInDevicesRow />
       </StudioVersionSection>
 
       <SettingsSection title={t("settings.general.display.title")}>
@@ -803,6 +808,8 @@ export function GeneralTab() {
               </div>
             </SettingsRow>
           </HubSettingsSection>
+
+          <NetworkSection />
 
           <MlWarmupSection>
             <SettingsRow
