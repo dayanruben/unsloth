@@ -5204,6 +5204,7 @@ class UnslothTrainer:
 
                 audio_col_name = getattr(self, "_audio_vlm_audio_col", "audio")
                 from utils.datasets.data_collators import mask_padding_labels
+                from utils.datasets.training_pictures import training_rgb
 
                 image_col_name = getattr(self, "_audio_vlm_image_col", None)
                 # Placeholder ids stay out of the loss; LFM3-Audio keeps them on the processor, Gemma 3n on its tokenizer.
@@ -5265,7 +5266,9 @@ class UnslothTrainer:
                             row = row if isinstance(row, list) else [row]
                             images.append(
                                 [
-                                    i.convert("RGB") if hasattr(i, "convert") else i
+                                    training_rgb(i, getattr(processor, "image_processor", None))
+                                    if hasattr(i, "convert")
+                                    else i
                                     for i in row
                                     if i is not None
                                 ]
@@ -5973,7 +5976,9 @@ class UnslothTrainer:
             output_dir = training_args.get("output_dir")
             train_dataset = dataset["dataset"] if isinstance(dataset, dict) else dataset
             self._use_training_template("GRPO")
-            reward_funcs, reward_weights = build_reward_functions(grpo.get("rewards") or [])
+            reward_funcs, reward_weights = build_reward_functions(
+                grpo.get("rewards") or [], self.tokenizer
+            )
             config_args = self._rl_training_args(
                 training_args,
                 "GRPO",
