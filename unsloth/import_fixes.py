@@ -13,6 +13,7 @@ from importlib.metadata import version as importlib_version
 from importlib.metadata import PackageNotFoundError
 from packaging.version import Version as TrueVersion
 import re
+import copy
 import bisect
 import math
 import json
@@ -1867,24 +1868,43 @@ def _with_clean_parameters(tool):
     return {**tool, "parameters": _without_null_keys(tool["parameters"])}
 
 
-def _without_left_out(value, schema):
+def _refuses_null(schema):
+    if not isinstance(schema, dict) or schema.get("nullable") or schema.get("default", 0) is None:
+        return False
+    if any(schema.get(key) for key in ("$ref", "anyOf", "oneOf", "allOf")):
+        return False
+    kinds, values = schema.get("type"), schema.get("enum")
+    if not kinds or (isinstance(values, list) and None in values):
+        return False
+    return "null" not in kinds if isinstance(kinds, list) else kinds != "null"
+
+
+def _without_left_out(value, schema, foreign):
     schema = schema if isinstance(schema, dict) else {}
     if any(schema.get(key) for key in ("$ref", "anyOf", "oneOf", "allOf")):
         return value  # what it requires is written elsewhere
-
-    def part(name, kind):
-        found = schema.get(name)
-        return found if isinstance(found, kind) else kind()
-
-    if isinstance(value, dict):
-        return {
-            key: _without_left_out(item, part("properties", dict).get(key))
-            for key, item in value.items()
-            if item is not None or key in part("required", list)
-        }
-    if isinstance(value, list):
-        return [_without_left_out(item, part("items", dict)) for item in value]
-    return value
+    if not foreign and schema.get("additionalProperties") not in (None, False):
+        return value
+    properties, required = schema.get("properties"), schema.get("required")
+    properties = properties if isinstance(properties, dict) else {}
+    required = required if isinstance(required, list) else ()
+    result = value
+    array = isinstance(value, list)
+    for key, item in enumerate(value) if array else value.items():
+        child = schema.get("items") if array else properties.get(key)
+        if item is None:
+            if array or key in required or not (foreign or _refuses_null(child)):
+                continue
+            if result is value:
+                result = value.copy()
+            del result[key]
+        elif isinstance(item, (dict, list)) and (foreign or child):
+            cleaned = _without_left_out(item, child, foreign)
+            if cleaned is not item:
+                if result is value:
+                    result = value.copy()
+                result[key] = cleaned
+    return result
 
 
 def _function_and_properties(tool):
@@ -1901,8 +1921,8 @@ def _without_dataset_nulls(conversations, tools):
 
     def convert(function):
         name, arguments = function.get("name"), function.get("arguments")
-        if not isinstance(arguments, dict) or all(
-            value is not None for value in arguments.values()
+        if not isinstance(arguments, dict) or not any(
+            value is None or isinstance(value, (dict, list)) for value in arguments.values()
         ):
             return arguments
         if not schemas:
@@ -1927,7 +1947,7 @@ def _without_dataset_nulls(conversations, tools):
             foreign = nulls & set().union(*declared.values())
         else:
             foreign = nulls - declared[name]
-        return _without_left_out(arguments, schema) if foreign else arguments
+        return _without_left_out(arguments, schema, bool(foreign))
 
     conversations = _with_arguments(conversations, convert)
     for tool in tools:
@@ -6525,8 +6545,14 @@ def patch_enable_input_require_grads():
 
         @functools.wraps(original)
         def _patched_single_enable_input_require_grads(self):
-            handle = self.get_input_embeddings().register_forward_hook(make_inputs_require_grads)
-            _set_input_grad_hooks(self, [handle])
+            try:
+                embeddings = self.get_input_embeddings()
+            except NotImplementedError:  # Speech encoders have none; transformers 5 skips them too.
+                embeddings = None
+            hooks = []
+            if embeddings is not None:
+                hooks.append(embeddings.register_forward_hook(make_inputs_require_grads))
+            _set_input_grad_hooks(self, hooks)
 
         original_disable = PreTrainedModel.disable_input_require_grads
 
@@ -6536,7 +6562,8 @@ def patch_enable_input_require_grads():
             for hook in getattr(self, "_require_grads_hooks", ()):
                 hook.remove()
             self._require_grads_hooks = []
-            original_disable(self)
+            if hasattr(self, "_require_grads_hook"):
+                original_disable(self)
 
         PreTrainedModel.enable_input_require_grads = _patched_single_enable_input_require_grads
         PreTrainedModel.disable_input_require_grads = _patched_single_disable_input_require_grads
@@ -9622,7 +9649,8 @@ def check_vllm_torch_sm100_compatibility():
     try:
         import torch
 
-        if not torch.cuda.is_available():
+        # ROCm capabilities are gfx versions: RDNA2 (gfx103x) reads as (10, 3), which matches SM100.
+        if not torch.cuda.is_available() or _is_rocm_torch(torch):
             return
 
         has_sm100 = False
@@ -9666,7 +9694,7 @@ def fix_vllm_pdl_blackwell():
     try:
         import torch
 
-        if not torch.cuda.is_available():
+        if not torch.cuda.is_available() or _is_rocm_torch(torch):
             return
 
         has_sm100 = False
@@ -9785,9 +9813,12 @@ def _sdpa_cudnn_d256_sm100_devices():
     try:
         import torch
 
-        if not torch.cuda.is_available() or getattr(torch.version, "hip", None):
+        if not torch.cuda.is_available() or _is_rocm_torch(torch):
             return frozenset()
-        cudnn_version = torch.backends.cudnn.version()
+        try:
+            cudnn_version = torch.backends.cudnn.version()
+        except Exception:  # raises when another cuDNN is on the library path: unknown stays guarded
+            cudnn_version = None
         return frozenset(
             i
             for i in range(torch.cuda.device_count())
@@ -10012,7 +10043,7 @@ def _sdpa_cudnn_known_bad_devices():
     try:
         import torch
 
-        if not torch.cuda.is_available() or getattr(torch.version, "hip", None):
+        if not torch.cuda.is_available() or _is_rocm_torch(torch):
             return frozenset(), frozenset()
         cudnn_version = torch.backends.cudnn.version()
         capabilities = [
@@ -10453,9 +10484,10 @@ def _torch_refuses_wide_heads(device):
             return None
         q = torch.empty(1, 1, 16, 512, device = device, dtype = torch.float16)
         params = cuda.SDPAParams(q, q, q, None, 0.0, False, False)
-        if cuda.can_use_flash_attention(params, False) or cuda.can_use_efficient_attention(
-            params, False
-        ):
+        with torch.cuda.device(device):
+            takes = cuda.can_use_flash_attention(params, False)
+            takes = takes or cuda.can_use_efficient_attention(params, False)
+        if takes:
             return False
         return True if both_on() else None
 
@@ -12759,6 +12791,47 @@ def _scope_moe_regex_parameters(
     return scoped
 
 
+_STACKED_FROM = {
+    "gate_up_proj": (("gate_proj", "up_proj"), ("w1", "w3")),
+    "down_proj": (("w2",),),
+}
+
+
+def expert_targets_not_excluded(model, target_parameters, exclude_modules):
+    """PEFT asks exclude_modules about modules only, so name the expert weights it leaves; None if it leaves none."""
+    if not exclude_modules or not target_parameters:
+        return target_parameters
+    if isinstance(exclude_modules, str):
+        excluded = re.compile(exclude_modules).fullmatch
+    else:
+        endings = tuple("." + name for name in exclude_modules)
+        excluded = lambda name: name in exclude_modules or name.endswith(endings)
+
+    def left_out(owner, name):
+        return excluded(owner) or any(
+            all(excluded(f"{owner}.{part}") for part in parts)
+            for parts in ((name,), *_STACKED_FROM.get(name, ()))
+        )
+
+    # On a wrapped model the tensor sits under PEFT's base_layer; name it as PEFT stored it.
+    owners = [
+        (module_name.replace(".base_layer", ""), param_name)
+        for module_name, module in model.named_modules()
+        if module_name
+        for param_name, _ in module.named_parameters(recurse = False)
+    ]
+    kept = []
+    for target in target_parameters:
+        paths = [
+            (owner, name)
+            for owner, name in owners
+            if f"{owner}.{name}" == target or f"{owner}.{name}".endswith("." + target)
+        ]
+        left = [f"{owner}.{name}" for owner, name in paths if not left_out(owner, name)]
+        kept += [target] if len(left) == len(paths) else left
+    return kept or None
+
+
 def _narrow_regex_leaf_targets(model, before, peft_config):
     """PEFT >= 0.22 converts a regex to bare leaf names, which would put LoRA on every layer's namesakes."""
     after = peft_config.target_modules
@@ -12800,6 +12873,11 @@ def _patch_peft_moe_keep_linear_targets(twc, *, preserve_parameter_targets = Fal
             return
         before = getattr(peft_config, "target_modules", None)
         before = before if isinstance(before, str) or before is None else list(before)
+        given = {
+            key: copy.copy(getattr(peft_config, key, None))
+            for key in ("target_modules", "target_parameters", "rank_pattern", "alpha_pattern")
+        }
+        given_parameters = set(given["target_parameters"] or ())
         scope_parameters = (
             isinstance(before, str)
             and before.lower() != "all-linear"
@@ -12868,6 +12946,16 @@ def _patch_peft_moe_keep_linear_targets(twc, *, preserve_parameter_targets = Fal
                                 current[key] = previous[key]
                             else:
                                 current.pop(key)
+        if getattr(peft_config, "exclude_modules", None):
+            added = set(getattr(peft_config, "target_parameters", None) or ()) - given_parameters
+            left = expert_targets_not_excluded(model, sorted(added), peft_config.exclude_modules)
+            if not left and not given_parameters:
+                # Keep the request as given, so that the same call again matches the adapter.
+                for key, value in given.items():
+                    setattr(peft_config, key, value)
+                return result
+            if added:
+                peft_config.target_parameters = given_parameters | set(left or ())
         try:
             _narrow_regex_leaf_targets(model, before, peft_config)
         except Exception as exc:
@@ -14413,6 +14501,40 @@ def fix_transformers_torchao_checkpoint_message():
 
     from_dict.__unsloth_patched__ = True
     TorchAoConfig.from_dict = classmethod(from_dict)
+    return True
+
+
+def fix_peft_seq2seq_generation_hook():
+    """Transformers 5.18 renamed a method (same arguments) that PEFT < 0.22 saves and restores, so T5 / BART adapters raised."""
+    try:
+        from transformers.generation.utils import GenerationMixin
+
+        renamed = GenerationMixin._maybe_prepare_encoder_kwargs_for_generation
+        if TrueVersion(importlib_version("peft")) >= TrueVersion("0.22.0") or hasattr(
+            GenerationMixin, "_prepare_encoder_decoder_kwargs_for_generation"
+        ):
+            return False
+        from peft.peft_model import PeftModelForSeq2SeqLM
+
+        prepare = PeftModelForSeq2SeqLM.prepare_inputs_for_generation
+        arguments = inspect.signature(GenerationMixin.prepare_inputs_for_generation).parameters
+    except Exception:
+        return False
+    # Transformers 5.24 renamed past_key_values: PEFT's prefix would be silently ignored in generate.
+    cache_name = "cache" if "cache" in arguments else "past_key_values"
+
+    @functools.wraps(prepare)
+    def prepare_inputs_for_generation(self, *args, **kwargs):
+        if self.active_peft_config.peft_type not in ("PREFIX_TUNING", "CARTRIDGE"):
+            return prepare(self, *args, **kwargs)
+        kwargs.pop("task_ids", None)
+        inputs = self.base_model_prepare_inputs_for_generation(*args, **kwargs)
+        if kwargs.get("is_first_iteration"):
+            inputs[cache_name] = self.get_prompt(inputs["decoder_input_ids"].shape[0])
+        return inputs
+
+    PeftModelForSeq2SeqLM.prepare_inputs_for_generation = prepare_inputs_for_generation
+    GenerationMixin._prepare_encoder_decoder_kwargs_for_generation = renamed
     return True
 
 

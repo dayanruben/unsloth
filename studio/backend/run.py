@@ -128,6 +128,10 @@ hide_xformers_built_for_another_torch()
 install_torchao_windows_rocm_stub()
 alias_torchao_fqn_to_config()
 
+from utils.native_parts import skip_optional_native_parts
+
+skip_optional_native_parts()
+
 # Conda Python: seed platform._sys_version_cache before attrs/rich/structlog imports or it crashes.
 import _platform_compat  # noqa: F401
 
@@ -2909,7 +2913,7 @@ def run_server(
                 cleanup.cancel()
 
     # Custom h11 class avoids Windows shutdown LocalProtocolError: utils/uvicorn_h11_shutdown.py
-    from utils.uvicorn_h11_shutdown import uvicorn_http_protocol
+    from utils.uvicorn_h11_shutdown import KEEP_ALIVE_S, uvicorn_http_protocol
 
     config_kwargs = dict(
         host = host,
@@ -2918,6 +2922,7 @@ def run_server(
         access_log = False,
         server_header = False,
         http = uvicorn_http_protocol(),
+        timeout_keep_alive = KEEP_ALIVE_S,
     )
     # Trust proxy headers selectively, or any loopback peer sets request.client.
     from utils.forwarded_headers import uvicorn_forwarded_kwargs, wrap_direct_server
