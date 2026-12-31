@@ -169,7 +169,7 @@ export const fa = {
     sizeUnknown: "بررسی دانلود ممکن نشد. اتصال خود را بررسی کنید و دوباره این را باز کنید.",
     downloaded: "قبلاً دانلود شده",
     fits: "مناسب این رایانه",
-    fitsWithMemory: "اینجا اجرا می‌شود و از حافظهٔ سیستم هم استفاده می‌کند",
+    fitsWithMemory: "جا می‌شود، اما کمی کندتر",
     download: "دانلود",
     load: "بارگذاری",
     downloading: "در حال دانلود {model}",
@@ -228,6 +228,7 @@ export const fa = {
     noResult: "مدل تصویری برنگرداند. دوباره امتحان کنید.",
     loadFailed: "بارگذاری {model} ممکن نشد. یک بار آن را در صفحهٔ تصاویر باز کنید و دوباره امتحان کنید.",
     cannotEdit: "{model} فقط می‌تواند تصویر جدید بسازد. برای ویرایش این تصویر مدل دیگری انتخاب کنید.",
+    pickGone: "{model} اکنون در دسترس نیست. برای این ویرایش مدل دیگری انتخاب کنید.",
     notExtended: "گسترش تصویر ممکن نشد",
     notExtendedHint: "مدل لبه‌های جدید را خالی گذاشت. چیزی تغییر نکرد.",
     notExtendedPaid: "مدل لبه‌های جدید را خالی گذاشت. ارائه‌دهنده همچنان هزینهٔ این سفارش را دریافت می‌کند. تصویر آن تا چند دقیقهٔ دیگر با نشان «{mark}» در گالری شما ظاهر می‌شود.",
@@ -887,6 +888,7 @@ export const fa = {
     ask: "{tool} می‌خواهد به {host} وصل شود.",
     upload: "{tool} مقدار {size} به {host} فرستاده و می‌خواهد بیشتر بفرستد.",
     page: "مدل می‌خواهد {host} را باز کند.",
+    pickSites: "اجازه برای این پیام:",
     allow: "اجازه در این گفت‌وگو",
     always: "همیشه اجازه بده",
     deny: "رد",
@@ -1235,6 +1237,10 @@ export const fa = {
     title: "مدل کند شده است",
     description:
       "برنامهٔ دیگری از حافظهٔ کارت گرافیک استفاده می‌کند. آن را ببندید تا سرعت کامل برگردد.",
+    ownDescription:
+      "یک مدل دیگر Unsloth، مثلاً مدل صوتی، از حافظهٔ کارت گرافیک استفاده می‌کند. آن را از حافظه خارج کنید یا روی CPU اجرا کنید، سپس مدل گفت‌وگو را دوباره بارگذاری کنید.",
+    reloadDescription:
+      "حافظهٔ کارت گرافیک دوباره آزاد است، اما بخشی از مدل هنوز در حافظهٔ سیستم مانده است. برای بازگشت به سرعت کامل، مدل را دوباره بارگذاری کنید.",
   },
   chatMenu: {
     more: "گزینه‌های گفتگو",
@@ -1492,6 +1498,8 @@ export const fa = {
       translate: "ترجمه",
       characters: "شخصیت‌ها",
       monitor: "پایش",
+      usage: "مصرف",
+      usageDetails: "نمایش جزئیات مصرف",
       assistants: "دستیارها",
       imagesDescription: "تولید تصویر",
       videoDescription: "تولید ویدیو",
@@ -2441,6 +2449,10 @@ export const fa = {
           label: "جستجوی گفتگوها",
           description: "باز کردن پنجرهٔ جستجوی گفتگو",
         },
+        openAudioTools: {
+          label: "ابزارهای صوتی",
+          description: "باز کردن فهرست همه ابزارهای صوتی",
+        },
         openMcpServers: {
           label: "سرورهای MCP",
           description: "پیکربندی سرورهای MCP برای این گفتگو",
@@ -2937,9 +2949,16 @@ export const fa = {
           "محدودیت‌های کوچک‌تر حافظهٔ کمتری مصرف می‌کنند. ضبط‌هایی که جا نمی‌شوند به محدودیت بالاتر یا خودکار نیاز دارند. برای Qwen3-ASR در صدا و رونویسی اعمال می‌شود.",
         sttContextTokens: "{count} توکن",
         sttDeviceAuto: "GPU در صورت وجود",
+        sttDeviceGpu: "GPU",
         sttDeviceCpu: "RAM پردازنده (CPU)",
         sttDeviceAutoDescription:
-          "در صورت وجود GPU از آن استفاده می‌شود و در غیر این صورت از CPU.",
+          "اگر کنار مدل گفتگو جا باشد از GPU استفاده می‌شود و در غیر این صورت از CPU.",
+        sttDeviceGpuDescription:
+          "همیشه از GPU استفاده می‌شود. اگر مدل گفتگو آن را پر کرده باشد، گفتگو بسیار کندتر می‌شود.",
+        sttDeviceBesideChat:
+          "فعلاً روی CPU اجرا می‌شود، چون مدل گفتگو از حافظهٔ GPU استفاده می‌کند. برای تغییر، GPU را انتخاب کنید.",
+        sttDeviceSlowOnCpu:
+          "این مدل روی CPU کند است و ممکن است چند برابر مدت ضبط طول بکشد. مدل کوچک‌تر بسیار سریع‌تر است.",
         sttDeviceCpuDescription:
           "مدل در RAM سیستم نگه داشته می‌شود. رونویسی کندتر است، اما از حافظهٔ GPU استفاده نمی‌شود.",
         sttModelSearchPlaceholder: "جستجوی هر مدلی در HF",
@@ -3167,6 +3186,7 @@ export const fa = {
         datasetsDescription: "Datasets و وابستگی‌های آن را برای پیش‌نمایش و پردازش آماده کنید.",
         mediaLabel: "مدل‌های تصویر و ویدیو",
         mediaDescription: "Diffusers و وابستگی‌های مشترک مدل‌ها را آماده کنید.",
+        mediaAutomatic: "به‌طور خودکار روشن است، چون در ۱۴ روز گذشته یک مدل تصویر یا ویدیو بارگذاری شده است.",
         advanced: "پیشرفته",
         quantizationLabel: "بررسی‌های اولیهٔ کوانتیزه‌سازی تصویر",
         quantizationDescription: "پیش از نخستین بارگذاری مدل تصویر کوانتیزه‌شده، پشتیبانی را بررسی کنید. ممکن است مصرف RAM را برای مدت کوتاهی افزایش دهد.",
@@ -3575,15 +3595,19 @@ export const fa = {
         descriptionCpu:
           "نصب سبک (GGUF). هیچ GPU پشتیبانی‌شده‌ای پیدا نشد، بنابراین نصب کامل آموزش روی CPU را اضافه می‌کند.",
         action: "ارتقا به نصب کامل",
-        confirmTitle: "به نصب کامل ارتقا داده شود؟",
+        confirmTitle: "PyTorch باید نصب شود",
         confirmDescription:
-          "این نصب سبک مدل‌های GGUF را اجرا می‌کند. نصب کامل، PyTorch را برای GPU این دستگاه اضافه می‌کند که آموزش، خروجی گرفتن، ویدیو، مدل‌های safetensors و قابلیت‌های بیشتر تولید تصویر را فعال می‌کند. چندین گیگابایت دانلود می‌کند (دست‌کم 5 GB فضای دیسک) و سرور را دوباره راه‌اندازی می‌کند. گفتگوها، مدل‌ها و تنظیمات حفظ می‌شوند. این کار ممکن است چند دقیقه طول بکشد.",
-        confirmDescriptionMlx:
-          "این نصب سبک مدل‌های GGUF/MLX را اجرا می‌کند. نصب کامل، PyTorch را برای GPU این دستگاه اضافه می‌کند که آموزش، خروجی گرفتن، ویدیو، مدل‌های safetensors و قابلیت‌های بیشتر تولید تصویر را فعال می‌کند. چندین گیگابایت دانلود می‌کند (دست‌کم 5 GB فضای دیسک) و سرور را دوباره راه‌اندازی می‌کند. گفتگوها، مدل‌ها و تنظیمات حفظ می‌شوند. این کار ممکن است چند دقیقه طول بکشد.",
+          "آموزش، خروجی گرفتن، ویدیو و تولید سریع تصویر به PyTorch نیاز دارند که ۵ گیگابایت فضای دیسک می‌خواهد.",
         confirmDescriptionCpu:
-          "این نصب سبک مدل‌های GGUF را اجرا می‌کند. هیچ GPU پشتیبانی‌شده‌ای روی این دستگاه پیدا نشد، بنابراین نصب کامل PyTorch را برای CPU اضافه می‌کند که آموزش روی CPU را فعال می‌کند. آموزش روی CPU بسیار کندتر از آموزش روی GPU است. دست‌کم 5 GB فضای دیسک لازم دارد و سرور را دوباره راه‌اندازی می‌کند. گفتگوها، مدل‌ها و تنظیمات حفظ می‌شوند. این کار ممکن است چند دقیقه طول بکشد.",
+          "آموزش روی پردازندهٔ این رایانه به PyTorch نیاز دارد که ۵ گیگابایت فضای دیسک می‌خواهد. بسیار کندتر از کارت گرافیک است.",
         runCommand: "از Unsloth خارج شوید و سپس این دستور را روی رایانه‌ای که روی آن نصب شده اجرا کنید:",
-        confirmAction: "ارتقا",
+        modelTitle: "این مدل به PyTorch نیاز دارد",
+        modelDescription:
+          "PyTorch به ۵ گیگابایت فضای دیسک نیاز دارد. نسخهٔ GGUF بدون آن کار می‌کند.",
+        modelDescriptionNoGguf:
+          "PyTorch به ۵ گیگابایت فضای دیسک نیاز دارد. این مدل نسخهٔ GGUF ندارد.",
+        useGguf: "استفاده از GGUF",
+        installPyTorch: "نصب PyTorch",
         keywords:
           "نصب کامل ارتقا نوع نصب فقط گفتگو افزودن آموزش تنظیم دقیق خروجی ویدیو تولید تصویر full install upgrade chat only gguf training fine-tune pytorch torch export video image generation safetensors",
       },
@@ -4029,6 +4053,15 @@ export const fa = {
       monitorWindowOff: "خاموش",
       monitorRefresh: "نرخ به‌روزرسانی",
       monitorRefreshDescription: "نرخ‌های کندتر در اتصال راه دور از CPU و شبکه کمتری استفاده می‌کنند.",
+      monitorHistoryShort: "ضبط تاریخچه",
+      monitorHistory: "ضبط تاریخچه در پس‌زمینه",
+      monitorHistoryDescription: "تا وقتی Unsloth اجرا می‌شود، حتی بدون باز بودن هیچ نمایشگری، هر {seconds} ثانیه یک اندازه‌گیری ثبت می‌کند و آن را {days} روز نگه می‌دارد. کمی از پردازنده استفاده می‌کند و ممکن است برخی کارت‌های گرافیک لپ‌تاپ را بیدار نگه دارد.",
+      monitorHistorySaved: "تاریخچه ذخیره‌شده",
+      monitorHistorySavedDescription: "{size} از {date}",
+      monitorHistoryClear: "پاک کردن",
+      monitorHistoryClearTitle: "تاریخچه ذخیره‌شده پاک شود؟",
+      monitorHistoryClearDescription: "همه اندازه‌گیری‌های ثبت‌شده حذف می‌شوند. این کار قابل بازگشت نیست.",
+      monitorHistoryError: "به‌روزرسانی تاریخچه نمایشگر ممکن نشد",
       monitorWindowUnit: "دقیقه",
       showFloatingWindow: "نمایش پنجرهٔ شناور",
       showFloatingWindowDescription:
@@ -4093,6 +4126,8 @@ export const fa = {
         title: "دستگاه‌های GPU",
         memory: "حافظهٔ GPU",
         sharedWithSystemRam: "مشترک با RAM سیستم",
+        noGgufKernels:
+          "مدل‌های GGUF از این کارت استفاده نمی‌کنند: موتور llama.cpp نصب‌شده کدی برای آن ندارد.",
         estimatedAvailable: "تخمین فضای در دسترس: {value}",
         alsoSystemRam: "می‌تواند تا {value} از RAM سیستم را نیز قرض بگیرد",
         llamaCppBuild: "نسخهٔ {backend} از Unsloth optimized llama.cpp",
@@ -6173,6 +6208,7 @@ export const fa = {
       dropoutTooltip: "احتمال دراپ‌اوت برای لایه‌های LoRA جهت کاهش بیش‌برازش.",
       visionLayers: "لایه‌های بینایی",
       languageLayers: "لایه‌های زبانی",
+      audioLayers: "لایه‌های صوتی",
       attentionModules: "ماژول‌های توجه",
       mlpModules: "ماژول‌های MLP",
       targetModules: "ماژول‌های هدف",
@@ -6339,6 +6375,10 @@ export const fa = {
         preferencePromptLength: "حداکثر طول پرامپت باید از طول زمینه کوتاه‌تر باشد.",
         embeddingLearningRateRange:
           "نرخ یادگیری embedding را بزرگ‌تر از 0 و کوچک‌تر از 1 وارد کنید.",
+        audioLoraTargetRequired:
+          "چیزی برای آموزش نیست. لایه‌های زبانی یا صوتی، و ماژول‌های توجه یا MLP را روشن کنید.",
+        imageLoraTargetRequired:
+          "چیزی برای آموزش نیست. لایه‌های بینایی یا زبانی، و ماژول‌های توجه یا MLP را روشن کنید.",
         cptLoraTargetRequired:
           "دست‌کم یک ماژول projection، مانند q_proj، را انتخاب کنید. embed_tokens و lm_head همراه با LoRA آموزش می‌بینند، نه به‌تنهایی.",
         decisionColumnsMissing:
@@ -7674,6 +7714,7 @@ export const fa = {
     selectItem: "انتخاب {name}",
     selection: {
       startChat: "شروع گفتگو",
+      joinClips: "پیوستن کلیپ‌ها",
       move: "انتقال",
       selectAll: "انتخاب همه",
       countOfTotal: "{count} از {total} انتخاب شده",
@@ -7685,6 +7726,7 @@ export const fa = {
       chatWithModel: "گفتگو با این مدل",
       editImage: "ویرایش تصویر",
       makeVideo: "ساخت ویدیو",
+      joinBefore: "پیوستن به کلیپ قبلی",
       addToFavorites: "افزودن به موردعلاقه‌ها",
       regenerateTitle: "تولید دوبارهٔ عنوان",
       removeFromFavorites: "برداشتن از موردعلاقه‌ها",
@@ -8220,6 +8262,11 @@ export const fa = {
     notOnModelScopeBody: "{model} در ModelScope موجود نیست، بنابراین بررسی‌های امنیتی اجرا نشدند و از آنجا بارگذاری نمی‌شود. برای استفاده، منبع مدل را در تنظیمات به Hugging Face تغییر دهید.",
     checksFailedTitle: "بررسی‌های امنیتی اجرا نشدند",
     checksFailedBody: "{model} از {source} خوانده نشد، بنابراین بررسی‌های امنیتی کامل نشدند و بارگذاری نمی‌شود. اتصال و توکن خود را بررسی کنید و دوباره تلاش کنید. {note}",
+    ggufTitle: "این فایل مدل علامت‌گذاری شد",
+    ggufBlockedTitle: "فایل مدل مسدود شد",
+    ggufBody: "{model} چیزی دارد که در یک فایل مدل عادی نیست. {note}",
+    ggufBlockedNote: "می‌تواند باعث شود مدل دستورهایی به شما بدهد که برنامه‌های مخرب را دانلود یا اجرا می‌کنند، بنابراین بارگذاری نمی‌شود. برای استفاده از این مدل، قالب گفت‌وگوی خودتان را برای آن تنظیم کنید.",
+    loadAnyway: "به هر حال بارگذاری شود",
     enableAndContinue: "فعال کردن و ادامه",
   },
   tour: {
@@ -9938,7 +9985,7 @@ export const fa = {
     },
     announcement: {
       title: "با پنل کناری جدید آشنا شوید",
-      createTitle: "تصویر، صدا و ویدیو، با نگاهی تازه",
+      createTitle: "با Unsloth Creative Studio آشنا شوید",
       learnMore: "بیشتر بدانید",
       description: "وب را بگردید، فایل‌ها را باز کنید و هر مرحله را درست کنار گفتگو دنبال کنید.",
       editsTitle: "بازبینی، کامیت و Push",
@@ -9975,6 +10022,13 @@ export const fa = {
       updating: "در حال به‌روزرسانی…",
     },
     deleteImpact: {
+      localCounting: "در حال بررسی فایل‌های متعلق به این مدل…",
+      localFiles: "فایل‌هایی که حذف می‌شوند: {count} ({size})",
+      localKept: "جزو این مدل نیست و در پوشه می‌ماند: {names}",
+      foreign: "این پوشه فایل‌هایی هم دارد که از Unsloth نیستند: {names}. آن‌ها هم حذف می‌شوند.",
+      foreignMore: "{names} و {count} مورد دیگر",
+      foreignFolder: "{name} (پوشه، {count} فایل)",
+      foreignFolderOne: "{name} (پوشه، ۱ فایل)",
       namesPair: "{first} و {second}",
       namesMore: "{first}، {second} و {count} مورد دیگر",
       blocked: "این‌ها دارایی‌های مشترکی هستند که {models} هنوز به آن‌ها نیاز دارد، بنابراین فعلاً حذف نمی‌شوند. ابتدا آن مدل‌ها را حذف کنید.",
@@ -9983,8 +10037,11 @@ export const fa = {
       deleteAll: "حذف همهٔ {count} مورد",
       folder: "پوشه: {path}",
       reclaimed: "{size} از فضای دیسک آزاد می‌شود.",
+      ownParts: "این شامل فایل‌های این مدل در {assets} ({size}) هم می‌شود.",
       retained: "{size} از دارایی‌های مشترک روی دیسک می‌ماند: {models} هنوز به {assets} نیاز دارد.",
       freeable: "این کار همچنین {size} از دارایی‌های مشترک ({assets}) را باقی می‌گذارد که چیز دیگری به آن‌ها نیاز ندارد. آن‌ها را با «آزادسازی فضا» در زبانهٔ «روی دستگاه» حذف کنید.",
+      unread: "Unsloth اکنون نمی‌تواند {path} را بخواند. ممکن است مدلی در آنجا به این فایل‌ها نیاز داشته باشد.",
+      ownFiles: "{names} در یکی از پوشه‌های خودتان است. اگر آن پوشه را از پوشه‌های مدل حذف کنید، Unsloth دیگر آن را در نظر نمی‌گیرد.",
     },
     transport: {
       title: "حالت انتقال متفاوت",
@@ -10607,6 +10664,8 @@ export const fa = {
       memoryOffHint: "روشن کردن آن برای همهٔ گفتگوهای شما اعمال می‌شود.",
       apps: "برنامه‌ها و سرورهای MCP",
       appsHint: "انتخاب کنید گفتگوهای این پروژه از چه چیزهایی استفاده کنند.",
+      appsOwn: "استفاده از برنامه‌های مخصوص این پروژه",
+      appsOwnHint: "گفتگوهای جدید اینجا با برنامه‌های انتخاب‌شده در زیر شروع می‌شوند. گفتگوهای دیگر تغییری نمی‌کنند.",
       appsNone: "هنوز برنامه یا سرور MCP روشن نیست.",
       useMemory: "استفاده از حافظه",
       useMemoryHint: "گفتگوهای اینجا جزئیات مفید را برای دفعهٔ بعد به یاد می‌سپارند.",

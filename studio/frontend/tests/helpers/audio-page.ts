@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { type Element, jsxRuntime, open, react, zustandCreate } from "./component-view.ts";
+import { keepUnchanged } from "../../src/lib/keep-unchanged.ts";
 import * as lastPrompt from "../../src/lib/last-prompt.ts";
 import ts from "./typescript.mjs";
 
@@ -52,6 +53,19 @@ const withPlain = (given: object) => {
 };
 
 interface Load { id: string; finish: () => void; fail: (message: string) => void }
+
+const translated = new Map<string, string>();
+const compiled = (file: string): string => {
+  let code = translated.get(file);
+  if (code === undefined) {
+    code = ts.transpileModule(readFileSync(file, "utf8").replaceAll("import.meta.env", "({})"), {
+      fileName: file,
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: false },
+    }).outputText;
+    translated.set(file, code);
+  }
+  return code;
+};
 
 export async function audioPage({ here = [], opened = null, ahead = false, address = {}, sides = {} }: {
   here?: string[];
@@ -195,6 +209,7 @@ export async function audioPage({ here = [], opened = null, ahead = false, addre
     "@/features/library/store": withPlain({ useLibraryStore: create(() => ({ items: [], refresh: async () => {} })) }),
     "@/lib/gallery-flags": { subscribeGalleryChanged: () => () => {} },
     "@/lib/model-lifecycle-events": withPlain({ subscribeModelLifecycle: () => () => {}, subscribeModelDeleted: () => () => {} }),
+    "@/lib/keep-unchanged": { keepUnchanged },
     "@/lib/last-prompt": lastPrompt,
     "@/lib/toast": { toast },
     "@/lib/model-error-message": { modelErrorParts: (summary: string) => ({ summary }) },
@@ -250,11 +265,7 @@ export async function audioPage({ here = [], opened = null, ahead = false, addre
     if (known) return known.exports;
     const module = { exports: {} };
     modules.set(file, module);
-    const { outputText } = ts.transpileModule(readFileSync(file, "utf8").replaceAll("import.meta.env", "({})"), {
-      fileName: file,
-      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: false },
-    });
-    new Function("require", "module", "exports", "setTimeout", "setInterval", "window", "document", outputText)(
+    new Function("require", "module", "exports", "setTimeout", "setInterval", "window", "document", compiled(file))(
       (name: string) => need(name, file), module, module.exports, quick, () => 0,
       { setTimeout: quick, setInterval: () => 0, clearInterval: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => {} },
       { getElementById: () => null, addEventListener: () => {}, removeEventListener: () => {}, hidden: false },
@@ -301,7 +312,7 @@ export async function audioPage({ here = [], opened = null, ahead = false, addre
   const selector = () => (one("ModelSelector") ?? box().frame.picker.props.children).props;
   const act = async (run: () => unknown) => { run(); await settle(); };
   return {
-    world, simple, clones, songs, heard, settle, story: audio("story/story-run.ts"), find: view.find,
+    world, simple, clones, songs, heard, settle, audio, story: audio("story/story-run.ts"), find: view.find,
     picker: () => selector().value as string,
     getting: () => { const now = (box().frame ?? box()).getting; return now && { id: now.id, line: now.line, opening: now.opening, stop: now.onStop }; },
     asked: () => { const now = box().frame ?? box(); return now.getting ? null : now.asked; },
