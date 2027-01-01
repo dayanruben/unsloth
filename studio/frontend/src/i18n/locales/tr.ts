@@ -1239,6 +1239,13 @@ export const tr = {
       "Ses modeli gibi başka bir Unsloth modeli ekran kartının belleğini kullanıyor. Onu bellekten kaldırın veya CPU'da çalıştırın, ardından sohbet modelini yeniden yükleyin.",
     reloadDescription:
       "Ekran kartının belleği yeniden boş, ancak modelin bir kısmı hâlâ sistem RAM'inde. Tam hıza dönmek için modeli yeniden yükleyin.",
+    pictureTitle: "Resimler şu anda yavaş",
+    pictureDescription:
+      "Başka bir program ekran kartının belleğini kullanıyor; resimleri orada okumak için {mib} MiB eksik. O programı kapatın, sonraki resim yine hızlı olur.",
+    pictureOwnDescription:
+      "Başka bir Unsloth modeli ekran kartının belleğini kullanıyor; resimleri orada okumak için {mib} MiB eksik. Onu bellekten kaldırın, sonraki resim yine hızlı olur.",
+    pictureNoRoomDescription:
+      "Bu modelin resimleri okuyan bölümü, modelin yanında ekran kartına sığmıyor: {mib} MiB eksik. Resimleri işlemci okuyor.",
   },
   chatMenu: {
     more: "Sohbet seçenekleri",
@@ -3252,7 +3259,7 @@ export const tr = {
           "Bir API isteğinde adı geçen ve henüz indirilmemiş bir GGUF'yi indirin. Bu durumda API anahtarı olan herkes disk alanını ve bant genişliğini kullanabilir.",
         idleUnload: "Boştayken otomatik bellekten kaldır",
         idleUnloadDescription:
-          "Bu kadar saniye boşta kaldıktan sonra VRAM'i boşaltın. 0 modeli yüklü tutar, en az 60.",
+          "Bu kadar saniye boşta kaldıktan sonra VRAM'i boşaltın. Sonraki mesaj modeli yeniden yükler. 0 modeli yüklü tutar, en az 60.",
         idleSecondsAriaLabel:
           "Boştayken otomatik bellekten kaldırma süresi (saniye)",
         mediaEnable: "Görüntü ve video modelini isteğe göre değiştir",
@@ -3265,8 +3272,6 @@ export const tr = {
         mediaIdleSecondsAriaLabel:
           "Görüntü ve video için boştayken otomatik bellekten kaldırma süresi (saniye)",
         mediaIdlePaused: "Modeli GPU belleğinde tut açıkken duraklatılır.",
-        idleNeedsEnable: "Önce Modeli isteğe göre değiştir seçeneğini açın.",
-        idleActiveViaEnv: "UNSLOTH_MODEL_IDLE_TTL aracılığıyla etkin.",
         loadError: "Otomatik model değiştirme ayarları yüklenemedi.",
         saveError: "Otomatik model değiştirme ayarları kaydedilemedi.",
         idleError: "Modeli yüklü tutmak için 0 veya en az 60 saniye girin.",
@@ -3604,17 +3609,20 @@ export const tr = {
         descriptionCpu:
           "Hafif kurulum (GGUF). Desteklenen bir GPU bulunamadı, bu nedenle tam kurulum CPU üzerinde eğitim ekler.",
         action: "Tam kuruluma yükselt",
+        enableFast: "Hızlı oluşturmayı etkinleştir",
         confirmTitle: "PyTorch’un yüklenmesi gerekiyor",
         confirmDescription:
-          "Eğitim, dışa aktarma, video ve hızlı görüntü oluşturma için 5 GB disk alanı kaplayan PyTorch gerekir.",
+          "4 kat daha hızlı video ve görüntü oluşturma, eğitim ve dışa aktarma için 5 GB disk alanı kaplayan PyTorch gerekir.",
         confirmDescriptionCpu:
           "Bu bilgisayarın CPU’sunda eğitim için 5 GB disk alanı kaplayan PyTorch gerekir. Ekran kartına göre çok daha yavaştır.",
         runCommand: "Unsloth'tan çıkın, ardından bunu yüklü olduğu bilgisayarda çalıştırın:",
         modelTitle: "Bu model PyTorch gerektiriyor",
-        modelDescription: "PyTorch 5 GB disk alanı kaplar. GGUF sürümü onsuz çalışır.",
-        modelDescriptionNoGguf: "PyTorch 5 GB disk alanı kaplar. Bu modelin GGUF sürümü yok.",
+        modelDescription:
+          "4 kat daha hızlı video ve görüntü oluşturma, eğitim ve dışa aktarma için 5 GB disk alanı kaplayan PyTorch gerekir. GGUF sürümü onsuz çalışır.",
+        modelDescriptionNoGguf:
+          "4 kat daha hızlı video ve görüntü oluşturma, eğitim ve dışa aktarma için 5 GB disk alanı kaplayan PyTorch gerekir. Bu modelin GGUF sürümü yok.",
         useGguf: "GGUF kullan",
-        installPyTorch: "PyTorch’u yükle",
+        install: "Yükle",
         keywords:
           "tam kurulum yükselt kurulum türü yalnızca sohbet gguf eğitim eğit ince ayar pytorch torch dışa aktar video görüntü üretme safetensors full install upgrade chat only training fine-tune export image generation",
       },
@@ -4255,7 +4263,7 @@ export const tr = {
         keepResident: "Modeli GPU belleğinde tut",
         keepResidentDescription: "İstemler arasında VRAM'de kalır.",
         keepResidentHint:
-          "Model yüklü kaldığı sürece ağırlıkları sistem RAM'ine geri vermez. Boşta otomatik bellekten kaldırmayı kapatır; ağırlıklar ana bilgisayar RAM'inde bulunduğunda (birleşik bellek veya kısmi GPU aktarımı) işletim sisteminin bunları disk belleğine atıp bir sonraki isteminizde yeniden yüklememesi için --mlock seçeneğini de iletir.",
+          "Model yüklü kaldığı sürece ağırlıkları sistem RAM'ine geri vermez. Boşta otomatik bellekten kaldırmayı kapatır; ağırlıklar ana bilgisayar RAM'inde bulunduğunda (birleşik bellek veya kısmi GPU aktarımı) işletim sisteminin bunları disk belleğine atıp bir sonraki isteminizde yeniden yüklememesi için --mlock seçeneğini de iletir. Bilgisayar uyku moduna geçtiğinde Windows yine de modeli RAM'e taşıyabilir.",
         noRamReserve: "Model için sistem RAM'i ayırma",
         noRamReserveDescription:
           "Model ağırlıkları için tutulan ana bilgisayar RAM'ini azaltın.",
@@ -7102,6 +7110,7 @@ export const tr = {
       descriptionPlaceholder: "{{char}} emekli bir deniz feneri bekçisidir ve...",
       greetings: "Karşılamalar",
       greetingsHint: "Yeni bir sohbetin nasıl açıldığı.",
+      greetingsOpenWith: "Yeni sohbetler “{greeting}” ile açılır. Altındaki oklar diğerlerine geçer.",
       mainGreeting: "Ana",
       alternateGreeting: "Alt. {number}",
       addGreeting: "Karşılama ekle",
@@ -7963,6 +7972,7 @@ export const tr = {
         "{count} dosya, bunları okuyabilen bir model yüklendiğinde eklenecek.",
       openFilesFailed: "Dosyalar açılamadı",
       editImageFailed: "Görsel düzenleme için açılamadı",
+      notChatModel: "{name} bir sohbet modeli değil",
       speechModel: "{name} bir konuşma modelidir",
       speechModelDescription: "Bunu Ses sayfasındaki model menüsünden seçin.",
       noMediaLink: "Sunucu bu dosyayı oynatmak için bir bağlantı döndürmedi.",
